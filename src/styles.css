@@ -94,6 +94,9 @@ body {
 }
 
 .app-header {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,6 +105,16 @@ body {
   background: var(--tl-surface);
   border: var(--tl-border-width) solid var(--tl-border);
   border-radius: var(--tl-radius-lg);
+  box-shadow: var(--tl-shadow-sm);
+  transition:
+    transform var(--tl-duration) var(--tl-ease),
+    opacity var(--tl-duration) var(--tl-ease);
+}
+
+.app-header.is-scroll-hidden {
+  transform: translateY(calc(-100% - var(--tl-space-4)));
+  opacity: 0;
+  pointer-events: none;
 }
 
 .app-brand {
@@ -377,7 +390,7 @@ body {
 .wizard-footer {
   position: sticky;
   bottom: 0;
-  z-index: 15;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -387,6 +400,15 @@ body {
   border: var(--tl-border-width) solid var(--tl-border);
   border-radius: var(--tl-radius-lg);
   box-shadow: var(--tl-shadow-md);
+  transition:
+    transform var(--tl-duration) var(--tl-ease),
+    opacity var(--tl-duration) var(--tl-ease);
+}
+
+.wizard-footer.is-scroll-hidden {
+  transform: translateY(calc(100% + var(--tl-space-4)));
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* 共通カード要素 */

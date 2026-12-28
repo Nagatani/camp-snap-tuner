@@ -193,6 +193,8 @@ function navigateTo(view: WizardView): void {
   (Object.keys(viewSections) as WizardView[]).forEach((key) => {
     viewSections[key].hidden = key !== view;
   });
+  document.querySelector('.app-header')?.classList.remove('is-scroll-hidden');
+  document.querySelectorAll('.wizard-footer').forEach((el) => el.classList.remove('is-scroll-hidden'));
   updateWorkflowUi();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -942,6 +944,50 @@ function registerServiceWorker(): void {
   }
 }
 
+// スクロール連動でヘッダー・フッターを隠す / 再表示する
+function setupAutoHideBars(): void {
+  const header = document.querySelector<HTMLElement>('.app-header');
+  const footers = Array.from(document.querySelectorAll<HTMLElement>('.wizard-footer'));
+  if (!header) return;
+
+  let lastY = window.scrollY;
+  let ticking = false;
+
+  const setHidden = (hidden: boolean) => {
+    header.classList.toggle('is-scroll-hidden', hidden);
+    for (const footer of footers) {
+      footer.classList.toggle('is-scroll-hidden', hidden);
+    }
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const currentY = window.scrollY;
+        const delta = currentY - lastY;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const nearTop = currentY <= 24;
+        const nearBottom = maxScroll > 0 && currentY >= maxScroll - 24;
+
+        if (nearTop || nearBottom) {
+          setHidden(false);
+        } else if (delta > 8 && currentY > 64) {
+          setHidden(true);
+        } else if (delta < -8) {
+          setHidden(false);
+        }
+
+        lastY = currentY;
+      });
+    },
+    { passive: true },
+  );
+}
+
 // 初期化
 function init(): void {
   alertUnsupported.hidden = isFileSystemAccessSupported();
@@ -951,6 +997,7 @@ function init(): void {
   bindEvents();
   navigateTo('connect');
   void setSampleImage(createSampleImageCanvas(480, 320));
+  setupAutoHideBars();
   setupPwaInstallPrompt();
   registerServiceWorker();
 }
