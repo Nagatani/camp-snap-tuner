@@ -150,6 +150,99 @@ body {
   gap: var(--tl-space-4);
 }
 
+.flow-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-1);
+  padding: 6px 8px;
+  background: var(--tl-surface);
+  border: var(--tl-border-width) solid var(--tl-border);
+  border-radius: var(--tl-radius-lg);
+}
+
+.flow-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--tl-radius-md);
+  background: transparent;
+  color: var(--tl-text-muted);
+  font: inherit;
+  font-size: var(--tl-text-xs);
+  font-weight: var(--tl-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--tl-duration-fast), color var(--tl-duration-fast);
+}
+
+.flow-step:hover {
+  background: var(--tl-surface-sunken);
+}
+
+.flow-step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--tl-surface-sunken);
+  color: var(--tl-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.flow-step[data-state='active'] {
+  background: var(--tl-accent-soft);
+  color: var(--tl-accent-text);
+  font-weight: var(--tl-weight-bold);
+}
+
+.flow-step[data-state='active'] .flow-step__num {
+  background: var(--tl-accent);
+  color: var(--tl-on-accent);
+}
+
+.flow-step[data-state='done'] {
+  color: var(--tl-success-text);
+}
+
+.flow-step[data-state='done'] .flow-step__num {
+  background: var(--tl-success);
+  color: var(--tl-on-success);
+}
+
+.flow-sep {
+  color: var(--tl-border-strong);
+  font-size: 0.9rem;
+  user-select: none;
+}
+
+.panel-header__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tl-space-2);
+  min-width: 0;
+}
+
+.quick-save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tl-space-2);
+  margin-top: var(--tl-space-3);
+}
+
+.quick-save-hint {
+  margin-top: var(--tl-space-2);
+}
+
 .banner-stack {
   display: flex;
   flex-direction: column;

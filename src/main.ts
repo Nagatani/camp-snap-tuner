@@ -46,6 +46,9 @@ const PREVIEW_MAX_WIDTH = 480;
 
 interface AppState {
   params: FilterParams;
+  savedParams: FilterParams;
+  loadedFileName: string | null;
+  hasSaved: boolean;
   baseBuffer: Uint8Array | null;
   dirHandle: FileSystemDirectoryHandle | null;
   dirFiles: string[];
@@ -58,6 +61,9 @@ interface AppState {
 
 const state: AppState = {
   params: { ...DEFAULT_PARAMS },
+  savedParams: { ...DEFAULT_PARAMS },
+  loadedFileName: null,
+  hasSaved: false,
   baseBuffer: null,
   dirHandle: null,
   dirFiles: [],
@@ -100,6 +106,12 @@ const selectCameraPhoto = el<TlSelect>('select-camera-photo');
 const btnLoadCamera = el<HTMLElement>('btn-load-camera');
 const btnSaveCamera = el<HTMLElement>('btn-save-camera');
 const btnDownloadFlt = el<HTMLElement>('btn-download-flt');
+const btnQuickSave = el<HTMLElement>('btn-quick-save');
+const btnQuickDownload = el<HTMLElement>('btn-quick-download');
+const quickSaveHint = el<HTMLElement>('quick-save-hint');
+const activeFilterName = el<HTMLElement>('active-filter-name');
+const badgeDirty = el<TlBadge>('badge-dirty');
+const flowSteps = Array.from(document.querySelectorAll<HTMLButtonElement>('.flow-step'));
 const btnLoadLocal = el<HTMLElement>('btn-load-local');
 const inputLocalFlt = el<HTMLInputElement>('input-local-flt');
 
@@ -140,8 +152,58 @@ function getEncodedBytes(): Uint8Array {
   return encodeFlt(state.params, state.baseBuffer);
 }
 
+function isParamsDirty(): boolean {
+  return PARAM_SPECS.some((spec) => state.params[spec.key] !== state.savedParams[spec.key]);
+}
+
+function updateWorkflowUi(): void {
+  const connected = Boolean(state.dirHandle);
+  const loaded = Boolean(state.loadedFileName);
+  const dirty = isParamsDirty();
+
+  activeFilterName.textContent = state.loadedFileName
+    ? state.loadedFileName
+    : `未読込（保存先: ${getTargetFileName()}）`;
+  badgeDirty.hidden = !dirty;
+
+  if (connected) {
+    btnQuickSave.removeAttribute('disabled');
+    quickSaveHint.textContent = dirty
+      ? `未保存の変更があります。「${getTargetFileName()}」へ上書き保存または入れ替えできます。`
+      : `接続済み（${state.dirHandle!.name}）。スライダー調整後にすぐ上書き保存できます。`;
+  } else {
+    btnQuickSave.setAttribute('disabled', '');
+    quickSaveHint.textContent = '※ カメラ接続すると自動で現在の .flt を読み込み、ここですぐ上書き保存できます。';
+  }
+
+  // 4ステップ状態: connect -> load -> tune -> save
+  let states: Record<string, 'done' | 'active' | 'idle'>;
+  if (!connected) {
+    states = {
+      connect: 'active',
+      load: loaded ? 'done' : 'idle',
+      tune: dirty ? 'active' : 'idle',
+      save: 'idle',
+    };
+  } else if (!loaded && !dirty && !state.hasSaved) {
+    states = { connect: 'done', load: 'active', tune: 'idle', save: 'idle' };
+  } else if (state.hasSaved && !dirty) {
+    states = { connect: 'done', load: 'done', tune: 'done', save: 'done' };
+  } else if (dirty) {
+    states = { connect: 'done', load: 'done', tune: 'done', save: 'active' };
+  } else {
+    states = { connect: 'done', load: 'done', tune: 'active', save: 'idle' };
+  }
+
+  for (const stepEl of flowSteps) {
+    const key = stepEl.dataset.step ?? '';
+    stepEl.dataset.state = states[key] ?? 'idle';
+  }
+}
+
 // プレビュー描画（requestAnimationFrame で間引きしてスマホでも快適に）
 function scheduleRender(): void {
+  updateWorkflowUi();
   if (renderRafId) return;
   renderRafId = requestAnimationFrame(() => {
     renderRafId = 0;
@@ -338,6 +400,7 @@ function updateConnectionUi(): void {
     btnLoadCamera.setAttribute('disabled', '');
     btnSaveCamera.setAttribute('disabled', '');
   }
+  updateWorkflowUi();
 
   if (connected && state.dirFiles.length > 0) {
     cameraFileListWrap.hidden = false;
@@ -367,6 +430,9 @@ function updateConnectionUi(): void {
 async function loadBinaryIntoState(buffer: ArrayBuffer, fileName: string): Promise<void> {
   const decoded = decodeFlt(buffer);
   state.baseBuffer = decoded.raw;
+  state.loadedFileName = fileName;
+  state.savedParams = { ...decoded.params };
+  state.hasSaved = false;
   inputFileName.value = fileName;
   applyParams(decoded.params);
 
@@ -402,8 +468,63 @@ async function setSampleImage(source: File | HTMLCanvasElement): Promise<void> {
   }
 }
 
+async function saveToCamera(): Promise<void> {
+  if (!state.dirHandle) return;
+  const fileName = getTargetFileName();
+  const bytes = getEncodedBytes();
+  try {
+    await writeFilterFile(state.dirHandle, fileName, bytes);
+    state.dirFiles = await listFilterFiles(state.dirHandle);
+    state.loadedFileName = fileName;
+    state.savedParams = { ...state.params };
+    state.hasSaved = true;
+    updateConnectionUi();
+    alertEject.hidden = false;
+    toast({
+      variant: 'success',
+      title: `${fileName} をカメラへ保存しました`,
+      description: '安全に取り外してから撮影してください。',
+      duration: 6000,
+    });
+  } catch (err) {
+    toast({
+      variant: 'danger',
+      title: '書き込みに失敗しました',
+      description: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+function downloadCurrentFlt(): void {
+  const fileName = getTargetFileName();
+  const bytes = getEncodedBytes();
+  downloadFilterFile(fileName, bytes);
+  toast({
+    variant: 'success',
+    title: `${fileName} をダウンロードしました`,
+    description: 'カメラのSDカードルート等へコピーして使用してください。',
+  });
+}
+
 // イベント配線
 function bindEvents(): void {
+  // フローステップバーのジャンプ操作
+  for (const stepEl of flowSteps) {
+    stepEl.addEventListener('click', () => {
+      const step = stepEl.dataset.step;
+      const target =
+        step === 'connect' || step === 'save'
+          ? document.querySelector('.grid-camera')
+          : step === 'load'
+            ? document.querySelector('.grid-preview')
+            : document.querySelector('.grid-controls');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  // ファイル名変更時にラベル・フロー表示を同期
+  inputFileName.addEventListener('tl-input', () => updateWorkflowUi());
+  inputFileName.addEventListener('tl-change', () => updateWorkflowUi());
   // モード・音
   btnModeToggle.addEventListener('click', () => {
     const current = letforge.getSnapshot().theme.mode;
@@ -463,13 +584,28 @@ function bindEvents(): void {
       state.dirFiles = fltFiles;
       state.dirPhotos = photos;
       updateConnectionUi();
+
+      // 接続直後に最新の .flt とカメラ内写真を自動読込してすぐ調整できる状態にする
+      if (fltFiles.length > 0) {
+        const firstFlt = fltFiles[0]!;
+        const buffer = await readFilterFile(handle, firstFlt);
+        await loadBinaryIntoState(buffer, firstFlt);
+      }
+
+      if (photos.length > 0) {
+        const latestPhoto = photos[0]!;
+        selectCameraPhoto.value = latestPhoto.path;
+        const photoFile = await latestPhoto.handle.getFile();
+        await setSampleImage(photoFile);
+      }
+
       toast({
         variant: 'success',
         title: `「${handle.name}」に接続しました`,
         description:
-          state.dirFiles.length > 0
-            ? `.flt ${state.dirFiles.length} 件 / 写真 ${state.dirPhotos.length} 件を検出しました。`
-            : `既存の .flt はありません（写真 ${state.dirPhotos.length} 件を検出）。`,
+          fltFiles.length > 0
+            ? `${fltFiles[0]} を自動読込しました（写真 ${photos.length} 件検出）。`
+            : `既存の .flt はありません（新規保存できます / 写真 ${photos.length} 件検出）。`,
       });
     } catch (err) {
       toast({
@@ -484,6 +620,8 @@ function bindEvents(): void {
     state.dirHandle = null;
     state.dirFiles = [];
     state.dirPhotos = [];
+    state.loadedFileName = null;
+    state.hasSaved = false;
     updateConnectionUi();
     toast({ variant: 'neutral', title: 'カメラフォルダの接続を解除しました', duration: 2000 });
   });
@@ -550,42 +688,13 @@ function bindEvents(): void {
     }
   });
 
-  // カメラへ直接上書き保存
-  btnSaveCamera.addEventListener('click', async () => {
-    if (!state.dirHandle) return;
-    const fileName = getTargetFileName();
-    const bytes = getEncodedBytes();
-    try {
-      await writeFilterFile(state.dirHandle, fileName, bytes);
-      state.dirFiles = await listFilterFiles(state.dirHandle);
-      updateConnectionUi();
-      alertEject.hidden = false;
-      toast({
-        variant: 'success',
-        title: `${fileName} をカメラへ保存しました`,
-        description: '安全に取り外してから撮影してください。',
-        duration: 6000,
-      });
-    } catch (err) {
-      toast({
-        variant: 'danger',
-        title: '書き込みに失敗しました',
-        description: err instanceof Error ? err.message : String(err),
-      });
-    }
-  });
+  // カメラへ直接上書き保存 / 入れ替え
+  btnSaveCamera.addEventListener('click', () => void saveToCamera());
+  btnQuickSave.addEventListener('click', () => void saveToCamera());
 
   // フォールバック: ダウンロード保存
-  btnDownloadFlt.addEventListener('click', () => {
-    const fileName = getTargetFileName();
-    const bytes = getEncodedBytes();
-    downloadFilterFile(fileName, bytes);
-    toast({
-      variant: 'success',
-      title: `${fileName} をダウンロードしました`,
-      description: 'カメラのSDカードルート等へコピーして使用してください。',
-    });
-  });
+  btnDownloadFlt.addEventListener('click', () => downloadCurrentFlt());
+  btnQuickDownload.addEventListener('click', () => downloadCurrentFlt());
 
   // プリセット保存
   btnSavePreset.addEventListener('click', () => {

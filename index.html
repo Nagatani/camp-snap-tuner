@@ -36,6 +36,29 @@
       </header>
 
       <main class="app-main">
+        <!-- 使用フロー ステップバー -->
+        <nav class="flow-bar" aria-label="使用フロー">
+          <button type="button" class="flow-step" data-step="connect" data-state="active">
+            <span class="flow-step__num">1</span>
+            <span class="flow-step__label">接続</span>
+          </button>
+          <span class="flow-sep" aria-hidden="true">›</span>
+          <button type="button" class="flow-step" data-step="load" data-state="idle">
+            <span class="flow-step__num">2</span>
+            <span class="flow-step__label">読込</span>
+          </button>
+          <span class="flow-sep" aria-hidden="true">›</span>
+          <button type="button" class="flow-step" data-step="tune" data-state="idle">
+            <span class="flow-step__num">3</span>
+            <span class="flow-step__label">調整</span>
+          </button>
+          <span class="flow-sep" aria-hidden="true">›</span>
+          <button type="button" class="flow-step" data-step="save" data-state="idle">
+            <span class="flow-step__num">4</span>
+            <span class="flow-step__label">保存</span>
+          </button>
+        </nav>
+
         <!-- 安全な取り外し・ブラウザ対応案内バナー -->
         <div id="banner-stack" class="banner-stack">
           <tl-alert id="alert-pwa-install" variant="info" heading="ホーム画面に追加してアプリとして使う" dismissible hidden>
@@ -140,7 +163,7 @@
             <div class="button-row button-row--wrap">
               <tl-button id="btn-save-camera" variant="primary" data-sound="shutter" disabled>
                 <lf-icon name="save" slot="leading"></lf-icon>
-                カメラへ直接保存
+                上書き保存 / 入れ替え
               </tl-button>
               <tl-button id="btn-download-flt" variant="outline" data-sound="save">
                 <lf-icon name="arrow-down" slot="leading"></lf-icon>
@@ -157,10 +180,29 @@
             <tl-tabs id="editor-tabs" label="編集メニュー" value="tune" variant="pill">
               <tl-tab-panel value="tune" label="調整">
                 <div class="panel-header">
-                  <p class="panel-desc">スライダー変更はプレビューとバイナリデータへ即時反映されます。</p>
+                  <div class="panel-header__title-row">
+                    <p class="panel-desc">現在のフィルター: <code id="active-filter-name">未読込（新規）</code></p>
+                    <tl-badge id="badge-dirty" variant="warning" hidden>未保存</tl-badge>
+                  </div>
                   <tl-button id="btn-reset-params" variant="ghost" size="sm">リセット</tl-button>
                 </div>
                 <div id="sliders-container" class="sliders-grid"></div>
+
+                <tl-divider></tl-divider>
+
+                <div class="quick-save-bar">
+                  <tl-button id="btn-quick-save" variant="primary" data-sound="shutter" disabled>
+                    <lf-icon name="save" slot="leading"></lf-icon>
+                    カメラへ上書き保存
+                  </tl-button>
+                  <tl-button id="btn-quick-download" variant="outline" data-sound="save">
+                    <lf-icon name="arrow-down" slot="leading"></lf-icon>
+                    ダウンロード
+                  </tl-button>
+                </div>
+                <p id="quick-save-hint" class="panel-desc quick-save-hint">
+                  ※ カメラ接続すると自動で現在の .flt を読み込み、ここですぐ上書き保存できます。
+                </p>
               </tl-tab-panel>
 
               <tl-tab-panel value="presets" label="プリセット">
