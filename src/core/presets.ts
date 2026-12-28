@@ -1,6 +1,6 @@
 import { DEFAULT_PARAMS, type FilterParams } from './flt-format';
 
-export type PresetCategory = 'official' | 'film' | 'user';
+export type PresetCategory = 'official' | 'film' | 'maniac' | 'user';
 
 export interface FilterPreset {
   id: string;
@@ -253,7 +253,175 @@ export const FILM_PRESETS: readonly FilterPreset[] = [
   },
 ];
 
-export const BUILTIN_PRESETS: readonly FilterPreset[] = [...OFFICIAL_PRESETS, ...FILM_PRESETS];
+/** カルト・マニアックなフィルムや特殊現像に寄せて攻めたプリセット */
+export const MANIAC_PRESETS: readonly FilterPreset[] = [
+  {
+    id: 'maniac-agfa-vista',
+    name: 'Agfa Vista 200 風',
+    description: '赤とマゼンタが映えるクラシックな街撮り色',
+    category: 'maniac',
+    params: {
+      brightness: 2,
+      contrast: 1.18,
+      saturation: 1.24,
+      hue: -6,
+      gammaR: 1.14,
+      gammaG: 0.96,
+      gammaB: 1.02,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-natura1600',
+    name: 'Natura 1600 風',
+    description: '高感度ネガらしい持ち上がったシャドウと優しさ',
+    category: 'maniac',
+    params: {
+      brightness: 16,
+      contrast: 0.88,
+      saturation: 0.92,
+      hue: -2,
+      gammaR: 1.06,
+      gammaG: 1.04,
+      gammaB: 0.96,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-pro400h',
+    name: 'Pro 400H 風',
+    description: 'シアン寄りの透明感・パステルな空気感',
+    category: 'maniac',
+    params: {
+      brightness: 12,
+      contrast: 0.9,
+      saturation: 0.9,
+      hue: 4,
+      gammaR: 0.96,
+      gammaG: 1.08,
+      gammaB: 1.08,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-kodachrome64',
+    name: 'Kodachrome 64 風',
+    description: '重厚な黒と深紅・伝説的リバーサルの佇まい',
+    category: 'maniac',
+    params: {
+      brightness: -6,
+      contrast: 1.26,
+      saturation: 1.16,
+      hue: -5,
+      gammaR: 1.14,
+      gammaG: 1.02,
+      gammaB: 0.88,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-cross-process',
+    name: 'Cross Process 風',
+    description: 'ポジをネガ現像したクセ強グリーン＆イエロー',
+    category: 'maniac',
+    params: {
+      brightness: -2,
+      contrast: 1.38,
+      saturation: 1.32,
+      hue: 14,
+      gammaR: 1.08,
+      gammaG: 1.16,
+      gammaB: 0.84,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-bleach-bypass',
+    name: 'Bleach Bypass（銀残し）',
+    description: '低彩度・超硬調・シネマティックな金属感',
+    category: 'maniac',
+    params: {
+      brightness: -4,
+      contrast: 1.44,
+      saturation: 0.36,
+      hue: 4,
+      gammaR: 0.98,
+      gammaG: 1,
+      gammaB: 1.04,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-lomochrome-purple',
+    name: 'LomoChrome Purple 風',
+    description: '色相を大きく回した異世界の紫トーン',
+    category: 'maniac',
+    params: {
+      brightness: 2,
+      contrast: 1.18,
+      saturation: 1.26,
+      hue: -48,
+      gammaR: 1.18,
+      gammaG: 0.84,
+      gammaB: 1.18,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-redscale',
+    name: 'Redscale 風',
+    description: '裏露光フィルムのような強烈な琥珀・赤橙世界',
+    category: 'maniac',
+    params: {
+      brightness: -6,
+      contrast: 1.24,
+      saturation: 1.28,
+      hue: -18,
+      gammaR: 1.45,
+      gammaG: 0.86,
+      gammaB: 0.56,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-holga',
+    name: 'Holga 120 風',
+    description: 'ローコントラストで退色した黄緑寄りトイ写真',
+    category: 'maniac',
+    params: {
+      brightness: 10,
+      contrast: 0.82,
+      saturation: 0.78,
+      hue: 8,
+      gammaR: 1.04,
+      gammaG: 1.08,
+      gammaB: 0.86,
+    },
+    builtin: true,
+  },
+  {
+    id: 'maniac-ortho',
+    name: 'Ortho（オルソB&W）',
+    description: '赤を締めたクラシックな青感応モノクロ調',
+    category: 'maniac',
+    params: {
+      brightness: -2,
+      contrast: 1.32,
+      saturation: 0,
+      hue: 0,
+      gammaR: 0.78,
+      gammaG: 1.04,
+      gammaB: 1.22,
+    },
+    builtin: true,
+  },
+];
+
+export const BUILTIN_PRESETS: readonly FilterPreset[] = [
+  ...OFFICIAL_PRESETS,
+  ...FILM_PRESETS,
+  ...MANIAC_PRESETS,
+];
 
 export function loadUserPresets(): FilterPreset[] {
   try {

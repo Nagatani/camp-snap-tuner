@@ -36,6 +36,7 @@ import {
 } from './core/camera-fs';
 import {
   FILM_PRESETS,
+  MANIAC_PRESETS,
   OFFICIAL_PRESETS,
   addUserPreset,
   deleteUserPreset,
@@ -142,6 +143,7 @@ const selectEditFlt = el<TlSelect>('select-edit-flt');
 const slidersContainer = el<HTMLElement>('sliders-container');
 const builtinPresetsEl = el<HTMLElement>('builtin-presets');
 const filmPresetsEl = el<HTMLElement>('film-presets');
+const maniacPresetsEl = el<HTMLElement>('maniac-presets');
 const userPresetsEl = el<HTMLElement>('user-presets');
 
 const badgeFileSize = el<TlBadge>('badge-file-size');
@@ -398,6 +400,11 @@ function renderPresets(): void {
   filmPresetsEl.innerHTML = '';
   for (const preset of FILM_PRESETS) {
     filmPresetsEl.append(createPresetRow(preset));
+  }
+
+  maniacPresetsEl.innerHTML = '';
+  for (const preset of MANIAC_PRESETS) {
+    maniacPresetsEl.append(createPresetRow(preset));
   }
 
   userPresetsEl.innerHTML = '';
