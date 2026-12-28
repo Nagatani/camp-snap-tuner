@@ -1,10 +1,14 @@
 {
+  "id": "./",
   "name": "Camp Snap V105 Filter Tuner",
   "short_name": "CS Tuner",
-  "description": "Camp Snap V105 のカスタムフィルター（.flt）をブラウザから直接編集・プレビュー・書き込みできるPWA",
+  "description": "Camp Snap V105 のカスタムフィルター（.flt）をブラウザから直接編集・プレビュー・書き込みできる完全ローカル PWA",
+  "lang": "ja",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
+  "categories": ["photo", "utilities"],
   "background_color": "#f6f7f6",
   "theme_color": "#0f766e",
   "icons": [
@@ -12,7 +16,13 @@
       "src": "./icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

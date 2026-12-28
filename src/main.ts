@@ -566,11 +566,67 @@ function bindEvents(): void {
   });
 }
 
-// PWA Service Worker 登録
+// PWA Service Worker 登録・更新通知・永続ストレージ要求
 function registerServiceWorker(): void {
+  if (navigator.storage?.persist) {
+    void navigator.storage.persist().catch(() => {
+      // 非対応または拒否時は無視
+    });
+  }
+
+  window.addEventListener('offline', () => {
+    toast({
+      variant: 'neutral',
+      title: 'オフラインモードで動作中',
+      description: 'キャッシュ済みのため引き続き編集・保存できます。',
+      duration: 3500,
+    });
+  });
+
+  window.addEventListener('online', () => {
+    toast({
+      variant: 'success',
+      title: 'オンラインに復帰しました',
+      duration: 2500,
+    });
+  });
+
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // 開発環境や非HTTPS環境では無視
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then((registration) => {
+          registration.addEventListener('updatefound', () => {
+            const installing = registration.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                toast({
+                  variant: 'neutral',
+                  title: '新しいバージョンがあります',
+                  description: '再読み込みして最新の状態に更新できます。',
+                  duration: 0,
+                  action: {
+                    label: '更新する',
+                    onClick: () => {
+                      installing.postMessage({ type: 'SKIP_WAITING' });
+                    },
+                  },
+                });
+              }
+            });
+          });
+        })
+        .catch(() => {
+          // 非HTTPS環境などでは無視
+        });
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
     });
   }
 }
