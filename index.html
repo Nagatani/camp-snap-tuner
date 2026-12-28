@@ -174,44 +174,27 @@
                   <div id="user-presets" class="preset-list"></div>
                 </tl-tab-panel>
 
-                <tl-tab-panel value="debug" label="バイナリ解析">
+                <tl-tab-panel value="debug" label="データ確認">
                   <div class="debug-badges">
-                    <tl-badge id="badge-file-size" variant="neutral">32 bytes</tl-badge>
-                    <tl-badge id="badge-checksum" variant="neutral">Checksum: --</tl-badge>
-                    <tl-badge id="badge-magic" variant="neutral">Magic: CSFL</tl-badge>
+                    <tl-badge id="badge-file-size" variant="neutral">0 bytes</tl-badge>
+                    <tl-badge id="badge-format" variant="success">公式7行CSV</tl-badge>
+                    <tl-badge id="badge-matrix-sum" variant="neutral">Matrix Sum: 1024</tl-badge>
                   </div>
 
                   <div class="debug-block">
                     <div class="debug-block__head">
-                      <h3 class="section-subtitle">Hex ダンプ</h3>
+                      <h3 class="section-subtitle">構造サマリー（1行目パラメータ / 3×3行列 / LUT抜粋）</h3>
                       <tl-button id="btn-copy-hex" variant="ghost" size="sm">
                         <lf-icon name="copy" slot="leading"></lf-icon>
-                        コピー
+                        .flt全文コピー
                       </tl-button>
                     </div>
-                    <pre id="hex-dump-output" class="code-box"></pre>
-                  </div>
-
-                  <div class="debug-block">
-                    <h3 class="section-subtitle">オフセット定義（<code>src/core/flt-format.ts</code>）</h3>
-                    <div class="table-wrap">
-                      <table class="offset-table">
-                        <thead>
-                          <tr>
-                            <th>Offset</th>
-                            <th>項目</th>
-                            <th>型</th>
-                            <th>現在値 (Hex)</th>
-                          </tr>
-                        </thead>
-                        <tbody id="offset-table-body"></tbody>
-                      </table>
-                    </div>
+                    <pre id="text-preview-output" class="code-box"></pre>
                   </div>
 
                   <tl-accordion>
-                    <div slot="summary">参考: テキスト形式（Key: Value）プレビュー</div>
-                    <pre id="text-preview-output" class="code-box"></pre>
+                    <div slot="summary">生テキスト（Hex ダンプ / 先頭 192 bytes）</div>
+                    <pre id="hex-dump-output" class="code-box"></pre>
                   </tl-accordion>
                 </tl-tab-panel>
               </tl-tabs>

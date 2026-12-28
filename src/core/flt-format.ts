@@ -1,44 +1,42 @@
 /**
- * Camp Snap V105 `.flt` フィルターファイル フォーマット定義・読み書きモジュール
+ * Camp Snap V105 公式 `.flt` フィルターファイル フォーマット定義・読み書きモジュール
  *
- * 【差し替えポイント】
- * 実際の `.flt` ファイルのバイナリ仕様（またはテキスト形式）が確定した際は、
- * 基本的にこのファイル（`FLT_FILE_SIZE` / `FLT_OFFSETS` / `encodeFlt` / `decodeFlt` /
- * `computeChecksum`）だけを編集すれば、UI やプレビュー処理には手を加えずに差し替えられます。
+ * 実機（公式サイト配布の `standard.flt` / `mono.flt` / `kodak.flt` / `retoro.flt`）解析結果:
  *
- * ※ 注意: コミュニティ情報ではファームウェア版によって `.flt` がプレーンテキスト
- *   （`Key: Value` 形式）のケースもあります。本プロトタイプはバイナリ解析・バイト編集の
- *   土台として `ArrayBuffer` / `Uint8Array` / `DataView` ベースで実装しています。
+ * - 文字コード: ASCII テキスト（7行、カンマ+スペース区切り、末尾改行なし）
+ * - 1行目 (7要素): brightness, contrast, saturation, hue, gammaR, gammaG, gammaB
+ * - 2〜4行目 (各3要素): 3x3 カラーコレクション行列（Q10固定小数点: 1.0 = 1024、各行の合計 ≈ 1024）
+ * - 5〜7行目 (各256要素): RGB 各チャンネルの 256 段階トーンカーブ LUT (0..255)
+ *     v = clamp(i + brightness, 0, 255)
+ *     v = clamp(round((v - 128) * contrast + 128), 0, 255)
+ *     v = clamp(round((v / 255) ** (1 / gamma) * 255), 0, 255)
  */
 
 export interface FilterParams {
   /** 明るさ (-100 〜 +100, 既定: 0) */
   brightness: number;
-  /** コントラスト (-100 〜 +100, 既定: 0) */
+  /** コントラスト (0.50 〜 2.00, 既定: 1.0) */
   contrast: number;
-  /** 彩度 (-100 〜 +100, 既定: 0) */
+  /** 彩度 (0.00 〜 2.00, 既定: 1.0) */
   saturation: number;
-  /** ガンマ (50 〜 200 -> 0.50 〜 2.00, 既定: 100) */
-  gamma: number;
-  /** Rバランス (-100 〜 +100, 既定: 0) */
-  red: number;
-  /** Gバランス (-100 〜 +100, 既定: 0) */
-  green: number;
-  /** Bバランス (-100 〜 +100, 既定: 0) */
-  blue: number;
-  /** シャープネス (0 〜 100, 既定: 0) */
-  sharpness: number;
+  /** 色相 (-180 〜 +180 度, 既定: 0) */
+  hue: number;
+  /** 赤ガンマ (0.50 〜 2.00, 既定: 1.0) */
+  gammaR: number;
+  /** 緑ガンマ (0.50 〜 2.00, 既定: 1.0) */
+  gammaG: number;
+  /** 青ガンマ (0.50 〜 2.00, 既定: 1.0) */
+  gammaB: number;
 }
 
 export const DEFAULT_PARAMS: Readonly<FilterParams> = {
   brightness: 0,
-  contrast: 0,
-  saturation: 0,
-  gamma: 100,
-  red: 0,
-  green: 0,
-  blue: 0,
-  sharpness: 0,
+  contrast: 1,
+  saturation: 1,
+  hue: 0,
+  gammaR: 1,
+  gammaG: 1,
+  gammaB: 1,
 };
 
 export interface ParamSpec {
@@ -48,174 +46,253 @@ export interface ParamSpec {
   max: number;
   step: number;
   unit: string;
-  /** バイナリ内のオフセット位置（Hexダンプの注釈・検証用） */
-  offset: number;
   defaultValue: number;
 }
 
-/** 仮バイナリ仕様（プロトタイプ用 32 バイト固定長レイアウト） */
-export const FLT_FILE_SIZE = 32;
-
-/** 先頭マジックバイト: "CSFL" (Camp Snap FiLter) */
-export const FLT_MAGIC = new Uint8Array([0x43, 0x53, 0x46, 0x4c]);
-export const FLT_VERSION = 0x01;
-
-/**
- * バイナリオフセット定義（Int8 / Uint8 / Uint16LE）
- *
- *  0x00..0x03 : Magic ("CSFL")
- *  0x04       : Version (uint8)
- *  0x05       : Flags (uint8, 予約)
- *  0x06..0x07 : Reserved (0x0000)
- *  0x08       : Brightness (int8, -100..+100)
- *  0x09       : Contrast (int8, -100..+100)
- *  0x0A       : Saturation (int8, -100..+100)
- *  0x0B       : Gamma (uint8, 50..200)
- *  0x0C       : Red balance (int8, -100..+100)
- *  0x0D       : Green balance (int8, -100..+100)
- *  0x0E       : Blue balance (int8, -100..+100)
- *  0x0F       : Sharpness (uint8, 0..100)
- *  0x10..0x1D : Reserved (0x00)
- *  0x1E..0x1F : Checksum (uint16 LE, 0x00..0x1D の単純加算チェックサム)
- */
-export const FLT_OFFSETS = {
-  MAGIC: 0x00,
-  VERSION: 0x04,
-  FLAGS: 0x05,
-  BRIGHTNESS: 0x08,
-  CONTRAST: 0x09,
-  SATURATION: 0x0a,
-  GAMMA: 0x0b,
-  RED: 0x0c,
-  GREEN: 0x0d,
-  BLUE: 0x0e,
-  SHARPNESS: 0x0f,
-  CHECKSUM: 0x1e,
-} as const;
-
 export const PARAM_SPECS: readonly ParamSpec[] = [
-  { key: 'brightness', label: '明るさ', min: -100, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.BRIGHTNESS, defaultValue: 0 },
-  { key: 'contrast', label: 'コントラスト', min: -100, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.CONTRAST, defaultValue: 0 },
-  { key: 'saturation', label: '彩度', min: -100, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.SATURATION, defaultValue: 0 },
-  { key: 'gamma', label: 'ガンマ (×0.01)', min: 50, max: 200, step: 1, unit: '', offset: FLT_OFFSETS.GAMMA, defaultValue: 100 },
-  { key: 'red', label: 'R (赤バランス)', min: -100, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.RED, defaultValue: 0 },
-  { key: 'green', label: 'G (緑バランス)', min: -100, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.GREEN, defaultValue: 0 },
-  { key: 'blue', label: 'B (青バランス)', min: -100, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.BLUE, defaultValue: 0 },
-  { key: 'sharpness', label: 'シャープネス', min: 0, max: 100, step: 1, unit: '', offset: FLT_OFFSETS.SHARPNESS, defaultValue: 0 },
+  { key: 'brightness', label: '明るさ (Brightness)', min: -100, max: 100, step: 1, unit: '', defaultValue: 0 },
+  { key: 'contrast', label: 'コントラスト (Contrast)', min: 0.5, max: 2, step: 0.01, unit: '', defaultValue: 1 },
+  { key: 'saturation', label: '彩度 (Saturation)', min: 0, max: 2, step: 0.01, unit: '', defaultValue: 1 },
+  { key: 'hue', label: '色相 (Hue)', min: -180, max: 180, step: 1, unit: '°', defaultValue: 0 },
+  { key: 'gammaR', label: '赤ガンマ (Gamma R)', min: 0.5, max: 2, step: 0.01, unit: '', defaultValue: 1 },
+  { key: 'gammaG', label: '緑ガンマ (Gamma G)', min: 0.5, max: 2, step: 0.01, unit: '', defaultValue: 1 },
+  { key: 'gammaB', label: '青ガンマ (Gamma B)', min: 0.5, max: 2, step: 0.01, unit: '', defaultValue: 1 },
 ];
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, Math.round(value)));
+export type ColorMatrix3x3 = [
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+];
+
+export interface RgbLuts {
+  r: Uint8Array;
+  g: Uint8Array;
+  b: Uint8Array;
 }
 
-/** 0x00 .. length-1 の単純加算チェックサム (16-bit) */
-export function computeChecksum(bytes: Uint8Array, endOffset: number = FLT_OFFSETS.CHECKSUM): number {
-  let sum = 0;
-  const limit = Math.min(bytes.length, endOffset);
-  for (let i = 0; i < limit; i++) {
-    sum = (sum + bytes[i]!) & 0xffff;
-  }
-  return sum;
+function clamp255(value: number): number {
+  return value < 0 ? 0 : value > 255 ? 255 : value;
 }
 
-/** 既存バッファのチェックサムが一致するか確認 */
-export function verifyChecksum(bytes: Uint8Array): boolean {
-  if (bytes.length < FLT_FILE_SIZE) return false;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const stored = view.getUint16(FLT_OFFSETS.CHECKSUM, true);
-  return stored === computeChecksum(bytes, FLT_OFFSETS.CHECKSUM);
+function formatNum(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
 }
 
 /**
- * FilterParams を `.flt` バイナリ (`Uint8Array`) にエンコードする。
- * `baseBuffer` を渡すと未知の予約領域のバイトを保持したまま対象オフセットだけを上書きする。
+ * 彩度と色相から Q10 固定小数点（1.0 = 1024）の 3x3 カラー行列を計算する。
+ * 公式 `kodak.flt` と完全一致する輝度係数 (0.30, 0.60, 0.10) を使用。
  */
-export function encodeFlt(params: FilterParams, baseBuffer?: Uint8Array | null): Uint8Array {
-  const size = baseBuffer && baseBuffer.length >= FLT_FILE_SIZE ? baseBuffer.length : FLT_FILE_SIZE;
-  const out = new Uint8Array(size);
-  if (baseBuffer) {
-    out.set(baseBuffer.subarray(0, size));
+export function computeColorMatrix(saturation: number, hueDeg: number): ColorMatrix3x3 {
+  const s = saturation;
+  // 公式 mono.flt (307, 604, 113) / kodak.flt (1239, -184, -31) に合わせた係数
+  const lr = 0.3;
+  const lg = 0.6;
+  const lb = 0.1;
+
+  const sat: ColorMatrix3x3 = [
+    [lr + (1 - lr) * s, lg * (1 - s), lb * (1 - s)],
+    [lr * (1 - s), lg + (1 - lg) * s, lb * (1 - s)],
+    [lr * (1 - s), lg * (1 - s), lb + (1 - lb) * s],
+  ];
+
+  let combined: ColorMatrix3x3 = sat;
+
+  if (hueDeg !== 0) {
+    const rad = (-hueDeg * Math.PI) / 180;
+    const cosA = Math.cos(rad);
+    const sinA = Math.sin(rad);
+    const r3 = Math.sqrt(1 / 3);
+    const hue: ColorMatrix3x3 = [
+      [cosA + (1 - cosA) / 3, (1 - cosA) / 3 - r3 * sinA, (1 - cosA) / 3 + r3 * sinA],
+      [(1 - cosA) / 3 + r3 * sinA, cosA + (1 - cosA) / 3, (1 - cosA) / 3 - r3 * sinA],
+      [(1 - cosA) / 3 - r3 * sinA, (1 - cosA) / 3 + r3 * sinA, cosA + (1 - cosA) / 3],
+    ];
+
+    combined = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        combined[i]![j] =
+          hue[i]![0] * sat[0]![j] +
+          hue[i]![1] * sat[1]![j] +
+          hue[i]![2] * sat[2]![j];
+      }
+    }
   }
 
-  out.set(FLT_MAGIC, FLT_OFFSETS.MAGIC);
-  const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
-  view.setUint8(FLT_OFFSETS.VERSION, FLT_VERSION);
+  return [
+    [Math.round(combined[0]![0] * 1024), Math.round(combined[0]![1] * 1024), Math.round(combined[0]![2] * 1024)],
+    [Math.round(combined[1]![0] * 1024), Math.round(combined[1]![1] * 1024), Math.round(combined[1]![2] * 1024)],
+    [Math.round(combined[2]![0] * 1024), Math.round(combined[2]![1] * 1024), Math.round(combined[2]![2] * 1024)],
+  ];
+}
 
-  view.setInt8(FLT_OFFSETS.BRIGHTNESS, clamp(params.brightness, -100, 100));
-  view.setInt8(FLT_OFFSETS.CONTRAST, clamp(params.contrast, -100, 100));
-  view.setInt8(FLT_OFFSETS.SATURATION, clamp(params.saturation, -100, 100));
-  view.setUint8(FLT_OFFSETS.GAMMA, clamp(params.gamma, 50, 200));
-  view.setInt8(FLT_OFFSETS.RED, clamp(params.red, -100, 100));
-  view.setInt8(FLT_OFFSETS.GREEN, clamp(params.green, -100, 100));
-  view.setInt8(FLT_OFFSETS.BLUE, clamp(params.blue, -100, 100));
-  view.setUint8(FLT_OFFSETS.SHARPNESS, clamp(params.sharpness, 0, 100));
+/**
+ * 1 チャンネル分の 256 段階トーンカーブ LUT を計算する。
+ * 公式 `standard.flt` / `mono.flt` / `kodak.flt` と 256/256 完全一致。
+ */
+export function computeChannelLut(brightness: number, contrast: number, gamma: number): Uint8Array {
+  const lut = new Uint8Array(256);
+  const safeGamma = Math.max(0.1, gamma);
+  const invGamma = 1 / safeGamma;
 
-  const checksum = computeChecksum(out, FLT_OFFSETS.CHECKSUM);
-  view.setUint16(FLT_OFFSETS.CHECKSUM, checksum, true);
+  for (let i = 0; i < 256; i++) {
+    let v = clamp255(i + brightness);
+    v = clamp255(Math.round((v - 128) * contrast + 128));
+    v = clamp255(Math.round(Math.pow(v / 255, invGamma) * 255));
+    lut[i] = v;
+  }
 
-  return out;
+  return lut;
+}
+
+export function computeRgbLuts(params: FilterParams): RgbLuts {
+  return {
+    r: computeChannelLut(params.brightness, params.contrast, params.gammaR),
+    g: computeChannelLut(params.brightness, params.contrast, params.gammaG),
+    b: computeChannelLut(params.brightness, params.contrast, params.gammaB),
+  };
+}
+
+/** FilterParams を公式 Camp Snap `.flt` テキスト形式（7行 CSV）へエンコード */
+export function encodeFltText(params: FilterParams): string {
+  const header = [
+    params.brightness,
+    params.contrast,
+    params.saturation,
+    params.hue,
+    params.gammaR,
+    params.gammaG,
+    params.gammaB,
+  ]
+    .map(formatNum)
+    .join(', ');
+
+  const matrix = computeColorMatrix(params.saturation, params.hue);
+  const matrixLines = matrix.map((row) => row.join(', '));
+
+  const luts = computeRgbLuts(params);
+  const lutLines = [
+    Array.from(luts.r).join(', '),
+    Array.from(luts.g).join(', '),
+    Array.from(luts.b).join(', '),
+  ];
+
+  return [header, ...matrixLines, ...lutLines].join('\n');
+}
+
+/** FilterParams を `.flt` ファイル保存用のバイト列 (`Uint8Array`) へエンコード */
+export function encodeFlt(params: FilterParams): Uint8Array {
+  return new TextEncoder().encode(encodeFltText(params));
 }
 
 export interface DecodeResult {
   params: FilterParams;
-  /** マジックバイトが一致したか */
-  magicMatched: boolean;
-  /** チェックサムが一致したか */
-  checksumValid: boolean;
-  /** 読み込んだ生データ（未解析領域保持用） */
+  matrix: ColorMatrix3x3;
+  luts: RgbLuts;
+  valid: boolean;
   raw: Uint8Array;
-  /** 互換フォーマット警告メッセージ */
   warning?: string;
 }
 
-/** `.flt` バイナリ (`ArrayBuffer` / `Uint8Array`) をデコードする */
+function parseNumberLine(line: string, expectedLength: number): number[] | null {
+  const parts = line
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  if (parts.length !== expectedLength) return null;
+  const nums = parts.map((s) => Number(s));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  return nums;
+}
+
+/** 公式 Camp Snap `.flt` ファイル (`ArrayBuffer` / `Uint8Array`) をデコード */
 export function decodeFlt(input: ArrayBuffer | Uint8Array): DecodeResult {
   const bytes = input instanceof Uint8Array ? new Uint8Array(input) : new Uint8Array(input.slice(0));
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
 
-  if (bytes.length < FLT_FILE_SIZE) {
+  if (lines.length < 7) {
     return {
       params: { ...DEFAULT_PARAMS },
-      magicMatched: false,
-      checksumValid: false,
+      matrix: computeColorMatrix(1, 0),
+      luts: computeRgbLuts(DEFAULT_PARAMS),
+      valid: false,
       raw: bytes,
-      warning: `ファイルサイズが想定 (${FLT_FILE_SIZE} bytes) より小さいです (${bytes.length} bytes)。既定値を表示しています。`,
+      warning: `公式 .flt 形式（7行テキスト）と異なります（検出: ${lines.length}行）。既定値を表示しています。`,
     };
   }
 
-  const magicMatched = FLT_MAGIC.every((b, idx) => bytes[FLT_OFFSETS.MAGIC + idx] === b);
-  const checksumValid = verifyChecksum(bytes);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const header = parseNumberLine(lines[0]!, 7);
+  const m0 = parseNumberLine(lines[1]!, 3);
+  const m1 = parseNumberLine(lines[2]!, 3);
+  const m2 = parseNumberLine(lines[3]!, 3);
+  const lr = parseNumberLine(lines[4]!, 256);
+  const lg = parseNumberLine(lines[5]!, 256);
+  const lb = parseNumberLine(lines[6]!, 256);
 
-  const params: FilterParams = {
-    brightness: clamp(view.getInt8(FLT_OFFSETS.BRIGHTNESS), -100, 100),
-    contrast: clamp(view.getInt8(FLT_OFFSETS.CONTRAST), -100, 100),
-    saturation: clamp(view.getInt8(FLT_OFFSETS.SATURATION), -100, 100),
-    gamma: clamp(view.getUint8(FLT_OFFSETS.GAMMA) || 100, 50, 200),
-    red: clamp(view.getInt8(FLT_OFFSETS.RED), -100, 100),
-    green: clamp(view.getInt8(FLT_OFFSETS.GREEN), -100, 100),
-    blue: clamp(view.getInt8(FLT_OFFSETS.BLUE), -100, 100),
-    sharpness: clamp(view.getUint8(FLT_OFFSETS.SHARPNESS), 0, 100),
-  };
-
-  let warning: string | undefined;
-  if (!magicMatched) {
-    warning = 'マジックバイト ("CSFL") が一致しません。実機フォーマットと異なる可能性があるため、Raw Hexダンプを確認してください。';
-  } else if (!checksumValid) {
-    warning = 'チェックサムが一致しません。保存時に自動再計算されます。';
+  if (!header || !m0 || !m1 || !m2 || !lr || !lg || !lb) {
+    return {
+      params: { ...DEFAULT_PARAMS },
+      matrix: computeColorMatrix(1, 0),
+      luts: computeRgbLuts(DEFAULT_PARAMS),
+      valid: false,
+      raw: bytes,
+      warning: '数値パースに失敗した行があります。公式 .flt 形式かご確認ください。',
+    };
   }
 
-  return { params, magicMatched, checksumValid, raw: bytes, warning };
+  const params: FilterParams = {
+    brightness: Math.max(-100, Math.min(100, header[0]!)),
+    contrast: Math.max(0.5, Math.min(2, header[1]!)),
+    saturation: Math.max(0, Math.min(2, header[2]!)),
+    hue: Math.max(-180, Math.min(180, header[3]!)),
+    gammaR: Math.max(0.5, Math.min(2, header[4]!)),
+    gammaG: Math.max(0.5, Math.min(2, header[5]!)),
+    gammaB: Math.max(0.5, Math.min(2, header[6]!)),
+  };
+
+  const matrix: ColorMatrix3x3 = [
+    [m0[0]!, m0[1]!, m0[2]!],
+    [m1[0]!, m1[1]!, m1[2]!],
+    [m2[0]!, m2[1]!, m2[2]!],
+  ];
+
+  const luts: RgbLuts = {
+    r: Uint8Array.from(lr.map((n) => clamp255(Math.round(n)))),
+    g: Uint8Array.from(lg.map((n) => clamp255(Math.round(n)))),
+    b: Uint8Array.from(lb.map((n) => clamp255(Math.round(n)))),
+  };
+
+  return { params, matrix, luts, valid: true, raw: bytes };
 }
 
-/** 参考用: テキスト形式 (Key: Value) でのプレビュー出力（実機がテキスト形式だった場合の確認用） */
-export function formatAsTextPreview(params: FilterParams): string {
+/** 解析ビュー表示用サマリー（行列 + LUT 抜粋） */
+export function formatFltSummary(params: FilterParams): string {
+  const m = computeColorMatrix(params.saturation, params.hue);
+  const luts = computeRgbLuts(params);
+  const sampleIdx = [0, 32, 64, 128, 192, 224, 255];
+  const sample = (arr: Uint8Array) => sampleIdx.map((i) => `${i}→${arr[i]}`).join('  ');
+
   return [
-    `Brightness: ${params.brightness}`,
-    `Contrast: ${(1 + params.contrast / 100).toFixed(2)}`,
-    `Saturation: ${(1 + params.saturation / 100).toFixed(2)}`,
-    `GammaR: ${((params.gamma / 100) * (1 + params.red / 200)).toFixed(2)}`,
-    `GammaG: ${((params.gamma / 100) * (1 + params.green / 200)).toFixed(2)}`,
-    `GammaB: ${((params.gamma / 100) * (1 + params.blue / 200)).toFixed(2)}`,
-    `Sharpness: ${params.sharpness}`,
+    `[Line 1] ${params.brightness}, ${params.contrast}, ${params.saturation}, ${params.hue}, ${params.gammaR}, ${params.gammaG}, ${params.gammaB}`,
+    ``,
+    `[Lines 2-4] 3x3 Color Matrix (Q10 / 1024):`,
+    `  R: ${m[0]!.join(', ')}  (sum=${m[0]![0]! + m[0]![1]! + m[0]![2]!})`,
+    `  G: ${m[1]!.join(', ')}  (sum=${m[1]![0]! + m[1]![1]! + m[1]![2]!})`,
+    `  B: ${m[2]!.join(', ')}  (sum=${m[2]![0]! + m[2]![1]! + m[2]![2]!})`,
+    ``,
+    `[Lines 5-7] 256-step Tone LUT (抜粋):`,
+    `  R: ${sample(luts.r)}`,
+    `  G: ${sample(luts.g)}`,
+    `  B: ${sample(luts.b)}`,
   ].join('\n');
 }

@@ -33,11 +33,15 @@
 4. 「カメラへ直接保存」（非対応ブラウザでは「ダウンロード保存」後にコピー）
 5. OS の**安全な取り外し**を実行してからケーブルを抜き、カメラの電源を入れ直して撮影
 
-## `.flt` フォーマットについて
+## `.flt` フォーマット仕様
 
-本プロトタイプはバイナリ解析・バイト編集の土台として `ArrayBuffer` / `Uint8Array` / `DataView` ベースの仮フォーマット（32 バイト固定長・Magic `CSFL`・加算チェックサム）で実装しています。
+公式サイト配布の Camp Snap V105 フィルター（`standard.flt` / `mono.flt` / `kodak.flt` / `retoro.flt`）を解析し、**公式の 7 行 ASCII CSV 形式**に対応しています（[`src/core/flt-format.ts`](src/core/flt-format.ts)）。
 
-> コミュニティ情報ではファームウェア版によって `.flt` がプレーンテキスト（`Key: Value` 形式）のケースもあります。実機の `.flt` 仕様に合わせて調整する際は、[`src/core/flt-format.ts`](src/core/flt-format.ts) を中心に差し替えられる構成です。
+- **1 行目（7 要素）:** `brightness, contrast, saturation, hue, gammaR, gammaG, gammaB`
+- **2〜4 行目（各 3 要素）:** Q10 固定小数点（`1.0 = 1024`）の 3×3 カラーコレクション行列
+- **5〜7 行目（各 256 要素）:** RGB 各チャンネルの 256 段階トーンカーブ LUT（`0..255`）
+
+プレビュー描画（[`src/core/image-filter.ts`](src/core/image-filter.ts)）も実機と同じ **3×3 Q10 行列 → 256 段階 RGB LUT** で計算しています。
 
 ## ブラウザ対応状況
 

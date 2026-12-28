@@ -12,14 +12,15 @@ import './styles.css';
 
 import {
   DEFAULT_PARAMS,
-  FLT_MAGIC,
-  FLT_OFFSETS,
   PARAM_SPECS,
-  computeChecksum,
+  computeColorMatrix,
   decodeFlt,
   encodeFlt,
-  formatAsTextPreview,
+  encodeFltText,
+  formatFltSummary,
+  type ColorMatrix3x3,
   type FilterParams,
+  type RgbLuts,
 } from './core/flt-format';
 import { applyFilterToImageData, loadImageToCanvas } from './core/image-filter';
 import { createSampleImageCanvas } from './core/sample-image';
@@ -51,7 +52,8 @@ interface AppState {
   savedParams: FilterParams;
   loadedFileName: string | null;
   hasSaved: boolean;
-  baseBuffer: Uint8Array | null;
+  overrideMatrix: ColorMatrix3x3 | null;
+  overrideLuts: RgbLuts | null;
   dirHandle: FileSystemDirectoryHandle | null;
   dirFiles: string[];
   dirPhotos: CameraPhotoEntry[];
@@ -67,7 +69,8 @@ const state: AppState = {
   savedParams: { ...DEFAULT_PARAMS },
   loadedFileName: null,
   hasSaved: false,
-  baseBuffer: null,
+  overrideMatrix: null,
+  overrideLuts: null,
   dirHandle: null,
   dirFiles: [],
   dirPhotos: [],
@@ -140,10 +143,9 @@ const builtinPresetsEl = el<HTMLElement>('builtin-presets');
 const userPresetsEl = el<HTMLElement>('user-presets');
 
 const badgeFileSize = el<TlBadge>('badge-file-size');
-const badgeChecksum = el<TlBadge>('badge-checksum');
-const badgeMagic = el<TlBadge>('badge-magic');
+const badgeFormat = el<TlBadge>('badge-format');
+const badgeMatrixSum = el<TlBadge>('badge-matrix-sum');
 const hexDumpOutput = el<HTMLElement>('hex-dump-output');
-const offsetTableBody = el<HTMLElement>('offset-table-body');
 const textPreviewOutput = el<HTMLElement>('text-preview-output');
 const btnCopyHex = el<HTMLElement>('btn-copy-hex');
 
@@ -174,7 +176,7 @@ function getTargetFileName(): string {
 }
 
 function getEncodedBytes(): Uint8Array {
-  return encodeFlt(state.params, state.baseBuffer);
+  return encodeFlt(state.params);
 }
 
 function isParamsDirty(): boolean {
@@ -252,6 +254,8 @@ function renderPreview(): void {
     state.originalImageData,
     state.params,
     state.renderBuffer ?? undefined,
+    state.overrideMatrix ?? undefined,
+    state.overrideLuts ?? undefined,
   );
   ctx.putImageData(state.renderBuffer, 0, 0);
   if (previewLightbox.open) {
@@ -265,36 +269,17 @@ function renderPreview(): void {
 
 function renderBinaryDebug(): void {
   const bytes = getEncodedBytes();
-  const checksum = computeChecksum(bytes, FLT_OFFSETS.CHECKSUM);
-  const magicMatched = FLT_MAGIC.every((b, idx) => bytes[FLT_OFFSETS.MAGIC + idx] === b);
+  const matrix = state.overrideMatrix ?? computeColorMatrix(state.params.saturation, state.params.hue);
+  const row0Sum = matrix[0]![0]! + matrix[0]![1]! + matrix[0]![2]!;
 
   badgeFileSize.textContent = `${bytes.length} bytes`;
-  badgeChecksum.textContent = `Checksum: 0x${checksum.toString(16).toUpperCase().padStart(4, '0')}`;
-  badgeChecksum.setAttribute('variant', 'success');
-  badgeMagic.textContent = magicMatched ? 'Magic: CSFL' : 'Magic: 不一致';
-  badgeMagic.setAttribute('variant', magicMatched ? 'neutral' : 'warning');
+  badgeFormat.textContent = '公式7行CSV';
+  badgeFormat.setAttribute('variant', 'success');
+  badgeMatrixSum.textContent = `Row Sum: ${row0Sum}`;
+  badgeMatrixSum.setAttribute('variant', Math.abs(row0Sum - 1024) <= 4 ? 'neutral' : 'warning');
 
-  hexDumpOutput.textContent = formatHexDump(bytes, 128);
-  textPreviewOutput.textContent = formatAsTextPreview(state.params);
-
-  const rows = PARAM_SPECS.map((spec) => {
-    const val = bytes[spec.offset] ?? 0;
-    const hex = `0x${val.toString(16).toUpperCase().padStart(2, '0')}`;
-    const type = spec.key === 'gamma' || spec.key === 'sharpness' ? 'uint8' : 'int8';
-    return `<tr>
-      <td><code>0x${spec.offset.toString(16).toUpperCase().padStart(2, '0')}</code></td>
-      <td>${spec.label}</td>
-      <td><code>${type}</code></td>
-      <td><code>${state.params[spec.key]} (${hex})</code></td>
-    </tr>`;
-  });
-  rows.push(`<tr>
-    <td><code>0x${FLT_OFFSETS.CHECKSUM.toString(16).toUpperCase().padStart(2, '0')}..1F</code></td>
-    <td>チェックサム</td>
-    <td><code>uint16 LE</code></td>
-    <td><code>0x${checksum.toString(16).toUpperCase().padStart(4, '0')}</code></td>
-  </tr>`);
-  offsetTableBody.innerHTML = rows.join('');
+  textPreviewOutput.textContent = formatFltSummary(state.params);
+  hexDumpOutput.textContent = formatHexDump(bytes, 192);
 }
 
 // スライダーUI生成
@@ -315,14 +300,13 @@ function initSliders(): void {
     slider.addEventListener('tl-input', (ev) => {
       const value = (ev as CustomEvent<{ value: number }>).detail.value;
       state.params[spec.key] = value;
+      // スライダー編集後は最新パラメータから行列・LUTを再計算する
+      state.overrideMatrix = null;
+      state.overrideLuts = null;
       scheduleRender();
     });
 
-    const meta = document.createElement('div');
-    meta.className = 'slider-row__meta';
-    meta.textContent = `offset 0x${spec.offset.toString(16).toUpperCase().padStart(2, '0')}`;
-
-    row.append(slider, meta);
+    row.append(slider);
     slidersContainer.append(row);
     sliderElements.set(spec.key, slider);
   }
@@ -345,7 +329,7 @@ function applyParams(next: FilterParams): void {
 
 // プリセット描画
 function summarizeParams(p: FilterParams): string {
-  return `B:${p.brightness} C:${p.contrast} S:${p.saturation} G:${(p.gamma / 100).toFixed(2)} RGB:${p.red}/${p.green}/${p.blue}`;
+  return `B:${p.brightness} C:${p.contrast} S:${p.saturation} H:${p.hue}° γ:${p.gammaR}/${p.gammaG}/${p.gammaB}`;
 }
 
 function createPresetRow(preset: FilterPreset): HTMLElement {
@@ -370,6 +354,8 @@ function createPresetRow(preset: FilterPreset): HTMLElement {
   applyBtn.setAttribute('size', 'sm');
   applyBtn.textContent = '適用';
   applyBtn.addEventListener('click', () => {
+    state.overrideMatrix = null;
+    state.overrideLuts = null;
     applyParams(preset.params);
     toast({ variant: 'neutral', title: `プリセット「${preset.name}」を適用しました`, duration: 2200 });
   });
@@ -465,7 +451,8 @@ function updateConnectionUi(): void {
 
 async function loadBinaryIntoState(buffer: ArrayBuffer, fileName: string): Promise<void> {
   const decoded = decodeFlt(buffer);
-  state.baseBuffer = decoded.raw;
+  state.overrideMatrix = decoded.valid ? decoded.matrix : null;
+  state.overrideLuts = decoded.valid ? decoded.luts : null;
   state.loadedFileName = fileName;
   state.savedParams = { ...decoded.params };
   state.hasSaved = false;
@@ -739,8 +726,8 @@ function bindEvents(): void {
 
   btnCopyHex.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(hexDumpOutput.textContent ?? '');
-      toast({ variant: 'success', title: 'Hexダンプをコピーしました', duration: 2000 });
+      await navigator.clipboard.writeText(encodeFltText(state.params));
+      toast({ variant: 'success', title: '.flt テキスト全文をコピーしました', duration: 2000 });
     } catch {
       toast({ variant: 'warning', title: 'クリップボードにコピーできませんでした' });
     }
