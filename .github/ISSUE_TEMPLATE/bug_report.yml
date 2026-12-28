@@ -1,0 +1,28 @@
+name: バグ報告
+description: Camp Snap V105 Filter Tuner の不具合を報告する
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題の内容
+      description: どのような不具合が起きたかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. カメラフォルダを開く
+        2. ...
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: 実行環境（OS / ブラウザ / カメラファームウェア版など）
+      placeholder: 例: macOS / Chrome 135 / V105
+    validations:
+      required: false
