@@ -16,3 +16,4 @@ export interface SoundPort {
 
 export const SOUND_THEMES: readonly SoundTheme[] = THEMES;
 export const engine: SoundPort | null = sounds;
+sounds.setTheme('organic');

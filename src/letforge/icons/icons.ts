@@ -92,6 +92,14 @@ export const iconParts = {
     tone: '<g data-layer="tone" fill="currentColor" stroke="none" opacity="0.2"><path d="M6 6.5l.8 11.7a3 3 0 0 0 3 2.8h4.4a3 3 0 0 0 3-2.8L18 6.5z"/></g>',
     line: '<path d="M4 6.5h16"/><path d="M9 6.5V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M6 6.5l.8 11.7a3 3 0 0 0 3 2.8h4.4a3 3 0 0 0 3-2.8L18 6.5"/><path d="M10 11v5.5"/><path d="M14 11v5.5"/>',
   },
+  'volume-2': {
+    tone: '<g data-layer="tone" fill="currentColor" stroke="none" opacity="0.2"><path d="M11 5 6 9H3v6h3l5 4V5z"/></g>',
+    line: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/>',
+  },
+  'volume-x': {
+    tone: '<g data-layer="tone" fill="currentColor" stroke="none" opacity="0.2"><path d="M11 5 6 9H3v6h3l5 4V5z"/></g>',
+    line: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m21 9-6 6"/><path d="m15 9 6 6"/>',
+  },
   'x-circle': {
     tone: '<g data-layer="tone" fill="currentColor" stroke="none" opacity="0.2"><circle cx="12" cy="12" r="9"/></g>',
     line: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7"/><path d="M15.5 8.5l-7 7"/>',

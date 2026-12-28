@@ -70,7 +70,7 @@ const styles = /* css */ `
 
 .tl-text-input[data-size='sm'] {
   min-height: var(--tl-control-sm);
-  padding: 0 0.5rem;
+  padding: 0 var(--tl-space-2);
   font-size: var(--tl-text-sm);
 }
 
@@ -106,7 +106,7 @@ const styles = /* css */ `
   min-width: 0;
   height: 100%;
   margin: 0;
-  padding: 0.25rem 0;
+  padding: var(--tl-space-1) 0;
   border: 0;
   outline: 0;
   background: transparent;
@@ -144,7 +144,7 @@ const styles = /* css */ `
   box-sizing: border-box;
   width: 1.5rem;
   height: 1.5rem;
-  margin: 0 -0.25rem 0 0;
+  margin: 0 calc(var(--tl-space-1) * -1) 0 0;
   padding: 0;
   border: 0;
   border-radius: var(--tl-radius-sm);
@@ -161,6 +161,7 @@ const styles = /* css */ `
 
 .tl-text-input__clear:focus-visible {
   outline: var(--tl-focus-width) solid var(--tl-focus);
+  outline-offset: calc(-1 * var(--tl-focus-width));
 }
 
 .tl-text-input__input:placeholder-shown ~ .tl-text-input__clear {

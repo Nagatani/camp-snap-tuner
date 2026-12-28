@@ -734,6 +734,10 @@ body {
     gap: var(--tl-space-2);
   }
 
+  .edit-grid tl-card {
+    --tl-space-5: 0.75rem;
+  }
+
   .grid-preview {
     position: sticky;
     top: env(safe-area-inset-top, 0px);

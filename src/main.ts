@@ -300,6 +300,7 @@ function initSliders(): void {
     slider.setAttribute('step', String(spec.step));
     slider.setAttribute('value', String(state.params[spec.key]));
     slider.setAttribute('unit', spec.unit);
+    slider.setAttribute('thumb-only-touch', '');
 
     slider.addEventListener('tl-input', (ev) => {
       const value = (ev as CustomEvent<{ value: number }>).detail.value;
@@ -642,7 +643,8 @@ function bindEvents(): void {
   btnSoundToggle.addEventListener('click', () => {
     letforge.toggleMute();
     const muted = letforge.getSnapshot().theme.muted;
-    btnSoundToggle.textContent = muted ? '音 OFF' : '音 ON';
+    btnSoundToggle.innerHTML = `<lf-icon name="${muted ? 'volume-x' : 'volume-2'}"></lf-icon>`;
+    btnSoundToggle.setAttribute('aria-label', muted ? '効果音オンにする' : '効果音オフにする');
   });
 
   // Step 1: 接続 / スキップ / ローカル読込
