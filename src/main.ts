@@ -43,8 +43,10 @@ import {
 import { formatHexDump } from './ui/hex-dump';
 
 const PREVIEW_MAX_WIDTH = 480;
+type WizardView = 'connect' | 'edit' | 'save';
 
 interface AppState {
+  view: WizardView;
   params: FilterParams;
   savedParams: FilterParams;
   loadedFileName: string | null;
@@ -60,6 +62,7 @@ interface AppState {
 }
 
 const state: AppState = {
+  view: 'connect',
   params: { ...DEFAULT_PARAMS },
   savedParams: { ...DEFAULT_PARAMS },
   loadedFileName: null,
@@ -74,18 +77,25 @@ const state: AppState = {
   userPresets: loadUserPresets(),
 };
 
-// DOM参照
 const el = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Element #${id} not found`);
   return node as T;
 };
 
-const canvas = el<HTMLCanvasElement>('preview-canvas');
-const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-const compareBadge = el<HTMLElement>('compare-badge');
-const previewSizeInfo = el<HTMLElement>('preview-size-info');
-const previewTimeInfo = el<HTMLElement>('preview-time-info');
+// Views & Navigation
+const viewSections: Record<WizardView, HTMLElement> = {
+  connect: el<HTMLElement>('view-connect'),
+  edit: el<HTMLElement>('view-edit'),
+  save: el<HTMLElement>('view-save'),
+};
+const flowSteps = Array.from(document.querySelectorAll<HTMLButtonElement>('.flow-step'));
+
+// Header & Banners
+const badgeConnStatus = el<TlBadge>('badge-conn-status');
+const badgeSaveConn = el<TlBadge>('badge-save-conn');
+const btnModeToggle = el<HTMLElement>('btn-mode-toggle');
+const btnSoundToggle = el<HTMLElement>('btn-sound-toggle');
 
 const alertUnsupported = el<TlAlert>('alert-fs-unsupported');
 const alertEject = el<TlAlert>('alert-eject');
@@ -94,37 +104,32 @@ const alertPwaInstall = el<TlAlert>('alert-pwa-install');
 const pwaInstallText = el<HTMLElement>('pwa-install-text');
 const btnPwaInstall = el<HTMLElement>('btn-pwa-install');
 
-const badgeConnStatus = el<TlBadge>('badge-conn-status');
-const textDirName = el<HTMLElement>('text-dir-name');
+// Step 1: Connect
 const btnConnect = el<HTMLElement>('btn-connect-camera');
-const btnDisconnect = el<HTMLElement>('btn-disconnect-camera');
-const inputFileName = el<TlInput>('input-file-name');
-const cameraFileListWrap = el<HTMLElement>('camera-file-list-wrap');
-const selectCameraFile = el<TlSelect>('select-camera-file');
-const cameraPhotoPicker = el<HTMLElement>('camera-photo-picker');
-const selectCameraPhoto = el<TlSelect>('select-camera-photo');
-const btnLoadCamera = el<HTMLElement>('btn-load-camera');
-const btnSaveCamera = el<HTMLElement>('btn-save-camera');
-const btnDownloadFlt = el<HTMLElement>('btn-download-flt');
-const btnQuickSave = el<HTMLElement>('btn-quick-save');
-const btnQuickDownload = el<HTMLElement>('btn-quick-download');
-const quickSaveHint = el<HTMLElement>('quick-save-hint');
-const activeFilterName = el<HTMLElement>('active-filter-name');
-const badgeDirty = el<TlBadge>('badge-dirty');
-const flowSteps = Array.from(document.querySelectorAll<HTMLButtonElement>('.flow-step'));
+const btnSkipConnect = el<HTMLElement>('btn-skip-connect');
 const btnLoadLocal = el<HTMLElement>('btn-load-local');
 const inputLocalFlt = el<HTMLInputElement>('input-local-flt');
+const textDirName = el<HTMLElement>('text-dir-name');
 
+// Step 2: Edit
+const canvas = el<HTMLCanvasElement>('preview-canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+const compareBadge = el<HTMLElement>('compare-badge');
+const previewSizeInfo = el<HTMLElement>('preview-size-info');
+const previewTimeInfo = el<HTMLElement>('preview-time-info');
+const toggleCompare = el<TlSwitch>('toggle-compare');
 const inputSampleImage = el<HTMLInputElement>('input-sample-image');
 const btnUploadImage = el<HTMLElement>('btn-upload-image');
 const btnResetImage = el<HTMLElement>('btn-reset-image');
-const toggleCompare = el<TlSwitch>('toggle-compare');
+const cameraPhotoPicker = el<HTMLElement>('camera-photo-picker');
+const selectCameraPhoto = el<TlSelect>('select-camera-photo');
 
-const slidersContainer = el<HTMLElement>('sliders-container');
+const activeFilterName = el<HTMLElement>('active-filter-name');
+const badgeDirty = el<TlBadge>('badge-dirty');
 const btnResetParams = el<HTMLElement>('btn-reset-params');
-
-const inputPresetName = el<TlInput>('input-preset-name');
-const btnSavePreset = el<HTMLElement>('btn-save-preset');
+const editCameraFileWrap = el<HTMLElement>('edit-camera-file-wrap');
+const selectEditFlt = el<TlSelect>('select-edit-flt');
+const slidersContainer = el<HTMLElement>('sliders-container');
 const builtinPresetsEl = el<HTMLElement>('builtin-presets');
 const userPresetsEl = el<HTMLElement>('user-presets');
 
@@ -136,8 +141,22 @@ const offsetTableBody = el<HTMLElement>('offset-table-body');
 const textPreviewOutput = el<HTMLElement>('text-preview-output');
 const btnCopyHex = el<HTMLElement>('btn-copy-hex');
 
-const btnModeToggle = el<HTMLElement>('btn-mode-toggle');
-const btnSoundToggle = el<HTMLElement>('btn-sound-toggle');
+const btnBackToConnect = el<HTMLElement>('btn-back-to-connect');
+const btnGoSave = el<HTMLElement>('btn-go-save');
+
+// Step 3: Save
+const inputFileName = el<TlInput>('input-file-name');
+const cameraFileListWrap = el<HTMLElement>('camera-file-list-wrap');
+const selectCameraFile = el<TlSelect>('select-camera-file');
+const btnSaveCamera = el<HTMLElement>('btn-save-camera');
+const btnReconnectInSave = el<HTMLElement>('btn-reconnect-in-save');
+const btnDisconnect = el<HTMLElement>('btn-disconnect-camera');
+const btnDownloadFlt = el<HTMLElement>('btn-download-flt');
+const inputPresetName = el<TlInput>('input-preset-name');
+const btnSavePreset = el<HTMLElement>('btn-save-preset');
+const btnBackupJson = el<HTMLElement>('btn-backup-json');
+const btnBackToEdit = el<HTMLElement>('btn-back-to-edit');
+const btnStartOver = el<HTMLElement>('btn-start-over');
 
 const sliderElements = new Map<keyof FilterParams, TlSlider>();
 let renderRafId = 0;
@@ -156,52 +175,46 @@ function isParamsDirty(): boolean {
   return PARAM_SPECS.some((spec) => state.params[spec.key] !== state.savedParams[spec.key]);
 }
 
+// ウィザード画面遷移
+function navigateTo(view: WizardView): void {
+  state.view = view;
+  (Object.keys(viewSections) as WizardView[]).forEach((key) => {
+    viewSections[key].hidden = key !== view;
+  });
+  updateWorkflowUi();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function updateWorkflowUi(): void {
   const connected = Boolean(state.dirHandle);
-  const loaded = Boolean(state.loadedFileName);
   const dirty = isParamsDirty();
 
   activeFilterName.textContent = state.loadedFileName
     ? state.loadedFileName
-    : `未読込（保存先: ${getTargetFileName()}）`;
+    : `新規 (${getTargetFileName()})`;
   badgeDirty.hidden = !dirty;
 
-  if (connected) {
-    btnQuickSave.removeAttribute('disabled');
-    quickSaveHint.textContent = dirty
-      ? `未保存の変更があります。「${getTargetFileName()}」へ上書き保存または入れ替えできます。`
-      : `接続済み（${state.dirHandle!.name}）。スライダー調整後にすぐ上書き保存できます。`;
-  } else {
-    btnQuickSave.setAttribute('disabled', '');
-    quickSaveHint.textContent = '※ カメラ接続すると自動で現在の .flt を読み込み、ここですぐ上書き保存できます。';
-  }
-
-  // 4ステップ状態: connect -> load -> tune -> save
-  let states: Record<string, 'done' | 'active' | 'idle'>;
-  if (!connected) {
-    states = {
-      connect: 'active',
-      load: loaded ? 'done' : 'idle',
-      tune: dirty ? 'active' : 'idle',
-      save: 'idle',
-    };
-  } else if (!loaded && !dirty && !state.hasSaved) {
-    states = { connect: 'done', load: 'active', tune: 'idle', save: 'idle' };
-  } else if (state.hasSaved && !dirty) {
-    states = { connect: 'done', load: 'done', tune: 'done', save: 'done' };
-  } else if (dirty) {
-    states = { connect: 'done', load: 'done', tune: 'done', save: 'active' };
-  } else {
-    states = { connect: 'done', load: 'done', tune: 'active', save: 'idle' };
-  }
+  const order: WizardView[] = ['connect', 'edit', 'save'];
+  const currentIdx = order.indexOf(state.view);
 
   for (const stepEl of flowSteps) {
-    const key = stepEl.dataset.step ?? '';
-    stepEl.dataset.state = states[key] ?? 'idle';
+    const target = stepEl.dataset.viewTarget as WizardView;
+    const idx = order.indexOf(target);
+    if (target === state.view) {
+      stepEl.dataset.state = 'active';
+    } else if (
+      idx < currentIdx ||
+      (target === 'connect' && connected) ||
+      (target === 'save' && state.hasSaved && !dirty)
+    ) {
+      stepEl.dataset.state = 'done';
+    } else {
+      stepEl.dataset.state = 'idle';
+    }
   }
 }
 
-// プレビュー描画（requestAnimationFrame で間引きしてスマホでも快適に）
+// プレビュー描画
 function scheduleRender(): void {
   updateWorkflowUi();
   if (renderRafId) return;
@@ -248,7 +261,6 @@ function renderBinaryDebug(): void {
   hexDumpOutput.textContent = formatHexDump(bytes, 128);
   textPreviewOutput.textContent = formatAsTextPreview(state.params);
 
-  // オフセット一覧テーブル
   const rows = PARAM_SPECS.map((spec) => {
     const val = bytes[spec.offset] ?? 0;
     const hex = `0x${val.toString(16).toUpperCase().padStart(2, '0')}`;
@@ -375,8 +387,8 @@ function renderPresets(): void {
   userPresetsEl.innerHTML = '';
   if (state.userPresets.length === 0) {
     const empty = document.createElement('tl-empty-state');
-    empty.setAttribute('heading', '保存されたプリセットはありません');
-    empty.setAttribute('description', '上の入力欄から現在の調整をワンタップ保存できます。');
+    empty.setAttribute('heading', 'マイプリセットはまだありません');
+    empty.setAttribute('description', '「保存」画面から現在の調整をプリセットとして保存できます。');
     userPresetsEl.append(empty);
   } else {
     for (const preset of state.userPresets) {
@@ -385,35 +397,41 @@ function renderPresets(): void {
   }
 }
 
-// 接続UI更新
+// 接続状態のUI更新
 function updateConnectionUi(): void {
   const connected = Boolean(state.dirHandle);
-  badgeConnStatus.textContent = connected ? '接続中' : '未接続';
-  badgeConnStatus.setAttribute('variant', connected ? 'success' : 'neutral');
+  const label = connected ? '接続中' : '未接続';
+  const variant = connected ? 'success' : 'neutral';
+
+  badgeConnStatus.textContent = label;
+  badgeConnStatus.setAttribute('variant', variant);
+  badgeSaveConn.textContent = label;
+  badgeSaveConn.setAttribute('variant', variant);
   textDirName.textContent = state.dirHandle ? state.dirHandle.name : '（未選択）';
   btnDisconnect.hidden = !connected;
 
   if (connected) {
-    btnLoadCamera.removeAttribute('disabled');
     btnSaveCamera.removeAttribute('disabled');
   } else {
-    btnLoadCamera.setAttribute('disabled', '');
     btnSaveCamera.setAttribute('disabled', '');
   }
-  updateWorkflowUi();
 
+  const fileOptionsHtml = state.dirFiles.map((name) => `<option value="${name}">${name}</option>`).join('');
   if (connected && state.dirFiles.length > 0) {
     cameraFileListWrap.hidden = false;
-    selectCameraFile.innerHTML = state.dirFiles
-      .map((name) => `<option value="${name}">${name}</option>`)
-      .join('');
-    selectCameraFile.value = state.dirFiles[0]!;
-    if (!inputFileName.value || inputFileName.value === 'FILTER.FLT') {
-      inputFileName.value = state.dirFiles[0]!;
-    }
+    selectCameraFile.innerHTML = fileOptionsHtml;
+    selectCameraFile.value = state.loadedFileName && state.dirFiles.includes(state.loadedFileName)
+      ? state.loadedFileName
+      : state.dirFiles[0]!;
+
+    editCameraFileWrap.hidden = state.dirFiles.length <= 1;
+    selectEditFlt.innerHTML = fileOptionsHtml;
+    selectEditFlt.value = selectCameraFile.value;
   } else {
     cameraFileListWrap.hidden = true;
     selectCameraFile.innerHTML = '';
+    editCameraFileWrap.hidden = true;
+    selectEditFlt.innerHTML = '';
   }
 
   if (connected && state.dirPhotos.length > 0) {
@@ -425,6 +443,8 @@ function updateConnectionUi(): void {
     cameraPhotoPicker.hidden = true;
     selectCameraPhoto.innerHTML = '';
   }
+
+  updateWorkflowUi();
 }
 
 async function loadBinaryIntoState(buffer: ArrayBuffer, fileName: string): Promise<void> {
@@ -442,17 +462,8 @@ async function loadBinaryIntoState(buffer: ArrayBuffer, fileName: string): Promi
   } else {
     alertFormatWarning.hidden = true;
   }
-
-  toast({
-    variant: decoded.magicMatched ? 'success' : 'warning',
-    title: `${fileName} を読み込みました`,
-    description: decoded.magicMatched
-      ? 'パラメータとバイナリ解析ビューに反映しました。'
-      : '既知ヘッダーと不一致のため Raw Hexダンプをご確認ください。',
-  });
 }
 
-// サンプル画像ロード
 async function setSampleImage(source: File | HTMLCanvasElement): Promise<void> {
   try {
     state.originalImageData = await loadImageToCanvas(source, canvas, PREVIEW_MAX_WIDTH);
@@ -463,6 +474,66 @@ async function setSampleImage(source: File | HTMLCanvasElement): Promise<void> {
     toast({
       variant: 'danger',
       title: '画像の読み込みに失敗しました',
+      description: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+async function connectAndLoadCamera(autoAdvanceToEdit: boolean): Promise<void> {
+  if (!isFileSystemAccessSupported()) {
+    alertUnsupported.hidden = false;
+    toast({
+      variant: 'warning',
+      title: '直接書き込み非対応ブラウザです',
+      description: '「接続せずにフィルターを編集」またはローカル読込をご利用ください。',
+    });
+    return;
+  }
+
+  try {
+    const handle = await pickCameraDirectory();
+    state.dirHandle = handle;
+    const [fltFiles, photos] = await Promise.all([
+      listFilterFiles(handle),
+      listCameraPhotos(handle),
+    ]);
+    state.dirFiles = fltFiles;
+    state.dirPhotos = photos;
+
+    // 接続時に自動読込（読込ステップの操作を不要にする）
+    if (fltFiles.length > 0) {
+      const firstFlt = fltFiles[0]!;
+      const buffer = await readFilterFile(handle, firstFlt);
+      await loadBinaryIntoState(buffer, firstFlt);
+    }
+
+    if (photos.length > 0) {
+      const latestPhoto = photos[0]!;
+      const photoFile = await latestPhoto.handle.getFile();
+      await setSampleImage(photoFile);
+    }
+
+    updateConnectionUi();
+    if (photos.length > 0) {
+      selectCameraPhoto.value = photos[0]!.path;
+    }
+
+    toast({
+      variant: 'success',
+      title: `「${handle.name}」から読み込みました`,
+      description:
+        fltFiles.length > 0
+          ? `${fltFiles[0]} をスライダーへ反映しました（写真 ${photos.length} 件検出）。`
+          : `既存の .flt はありません（新規作成できます / 写真 ${photos.length} 件検出）。`,
+    });
+
+    if (autoAdvanceToEdit) {
+      navigateTo('edit');
+    }
+  } catch (err) {
+    toast({
+      variant: 'warning',
+      title: 'フォルダ接続',
       description: err instanceof Error ? err.message : String(err),
     });
   }
@@ -502,29 +573,40 @@ function downloadCurrentFlt(): void {
   toast({
     variant: 'success',
     title: `${fileName} をダウンロードしました`,
-    description: 'カメラのSDカードルート等へコピーして使用してください。',
+    description: 'カメラの SD カード等へコピーして使用してください。',
   });
+}
+
+function downloadJsonBackup(): void {
+  const payload = {
+    app: 'camp-snap-tuner',
+    exportedAt: new Date().toISOString(),
+    fileName: getTargetFileName(),
+    currentParams: state.params,
+    userPresets: state.userPresets,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `camp-snap-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast({ variant: 'success', title: 'JSON バックアップを書き出しました', duration: 2500 });
 }
 
 // イベント配線
 function bindEvents(): void {
-  // フローステップバーのジャンプ操作
+  // 進捗バーで画面切り替え
   for (const stepEl of flowSteps) {
     stepEl.addEventListener('click', () => {
-      const step = stepEl.dataset.step;
-      const target =
-        step === 'connect' || step === 'save'
-          ? document.querySelector('.grid-camera')
-          : step === 'load'
-            ? document.querySelector('.grid-preview')
-            : document.querySelector('.grid-controls');
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const target = stepEl.dataset.viewTarget as WizardView;
+      if (target) navigateTo(target);
     });
   }
 
-  // ファイル名変更時にラベル・フロー表示を同期
-  inputFileName.addEventListener('tl-input', () => updateWorkflowUi());
-  inputFileName.addEventListener('tl-change', () => updateWorkflowUi());
   // モード・音
   btnModeToggle.addEventListener('click', () => {
     const current = letforge.getSnapshot().theme.mode;
@@ -539,137 +621,10 @@ function bindEvents(): void {
     btnSoundToggle.textContent = muted ? '音 OFF' : '音 ON';
   });
 
-  // 比較スイッチ
-  toggleCompare.addEventListener('tl-change', (ev) => {
-    state.compareOriginal = Boolean((ev as CustomEvent<{ checked: boolean }>).detail.checked);
-    scheduleRender();
-  });
+  // Step 1: 接続 / スキップ / ローカル読込
+  btnConnect.addEventListener('click', () => void connectAndLoadCamera(true));
+  btnSkipConnect.addEventListener('click', () => navigateTo('edit'));
 
-  // 画像アップロード
-  btnUploadImage.addEventListener('click', () => inputSampleImage.click());
-  inputSampleImage.addEventListener('change', () => {
-    const file = inputSampleImage.files?.[0];
-    if (file) void setSampleImage(file);
-    inputSampleImage.value = '';
-  });
-  btnResetImage.addEventListener('click', () => {
-    void setSampleImage(createSampleImageCanvas(480, 320));
-  });
-
-  // パラメータリセット
-  btnResetParams.addEventListener('click', () => {
-    applyParams({ ...DEFAULT_PARAMS });
-    toast({ variant: 'neutral', title: 'パラメータをリセットしました', duration: 2000 });
-  });
-
-  // カメラフォルダ接続
-  btnConnect.addEventListener('click', async () => {
-    if (!isFileSystemAccessSupported()) {
-      alertUnsupported.hidden = false;
-      toast({
-        variant: 'warning',
-        title: '直接書き込み非対応ブラウザです',
-        description: 'ダウンロード保存ボタンをご利用ください。',
-      });
-      return;
-    }
-
-    try {
-      const handle = await pickCameraDirectory();
-      state.dirHandle = handle;
-      const [fltFiles, photos] = await Promise.all([
-        listFilterFiles(handle),
-        listCameraPhotos(handle),
-      ]);
-      state.dirFiles = fltFiles;
-      state.dirPhotos = photos;
-      updateConnectionUi();
-
-      // 接続直後に最新の .flt とカメラ内写真を自動読込してすぐ調整できる状態にする
-      if (fltFiles.length > 0) {
-        const firstFlt = fltFiles[0]!;
-        const buffer = await readFilterFile(handle, firstFlt);
-        await loadBinaryIntoState(buffer, firstFlt);
-      }
-
-      if (photos.length > 0) {
-        const latestPhoto = photos[0]!;
-        selectCameraPhoto.value = latestPhoto.path;
-        const photoFile = await latestPhoto.handle.getFile();
-        await setSampleImage(photoFile);
-      }
-
-      toast({
-        variant: 'success',
-        title: `「${handle.name}」に接続しました`,
-        description:
-          fltFiles.length > 0
-            ? `${fltFiles[0]} を自動読込しました（写真 ${photos.length} 件検出）。`
-            : `既存の .flt はありません（新規保存できます / 写真 ${photos.length} 件検出）。`,
-      });
-    } catch (err) {
-      toast({
-        variant: 'warning',
-        title: 'フォルダ接続',
-        description: err instanceof Error ? err.message : String(err),
-      });
-    }
-  });
-
-  btnDisconnect.addEventListener('click', () => {
-    state.dirHandle = null;
-    state.dirFiles = [];
-    state.dirPhotos = [];
-    state.loadedFileName = null;
-    state.hasSaved = false;
-    updateConnectionUi();
-    toast({ variant: 'neutral', title: 'カメラフォルダの接続を解除しました', duration: 2000 });
-  });
-
-  selectCameraPhoto.addEventListener('tl-change', async (ev) => {
-    const path = (ev as CustomEvent<{ value: string }>).detail.value;
-    const entry = state.dirPhotos.find((p) => p.path === path);
-    if (!entry) return;
-    try {
-      const file = await entry.handle.getFile();
-      await setSampleImage(file);
-      toast({
-        variant: 'neutral',
-        title: `${entry.path} を表示中`,
-        description: 'カメラ内の写真は撮影時のフィルター適用済みです。',
-        duration: 3000,
-      });
-    } catch (err) {
-      toast({
-        variant: 'danger',
-        title: 'カメラ写真の読込に失敗しました',
-        description: err instanceof Error ? err.message : String(err),
-      });
-    }
-  });
-
-  selectCameraFile.addEventListener('tl-change', (ev) => {
-    const name = (ev as CustomEvent<{ value: string }>).detail.value;
-    if (name) inputFileName.value = name;
-  });
-
-  // カメラから読み込み
-  btnLoadCamera.addEventListener('click', async () => {
-    if (!state.dirHandle) return;
-    const fileName = getTargetFileName();
-    try {
-      const buffer = await readFilterFile(state.dirHandle, fileName);
-      await loadBinaryIntoState(buffer, fileName);
-    } catch (err) {
-      toast({
-        variant: 'danger',
-        title: '読み込み失敗',
-        description: `${fileName} を読み込めませんでした: ${err instanceof Error ? err.message : String(err)}`,
-      });
-    }
-  });
-
-  // ローカル .flt 読み込み
   btnLoadLocal.addEventListener('click', () => inputLocalFlt.click());
   inputLocalFlt.addEventListener('change', async () => {
     const file = inputLocalFlt.files?.[0];
@@ -677,6 +632,8 @@ function bindEvents(): void {
     try {
       const buffer = await file.arrayBuffer();
       await loadBinaryIntoState(buffer, file.name);
+      toast({ variant: 'success', title: `${file.name} を読み込みました`, duration: 2500 });
+      navigateTo('edit');
     } catch (err) {
       toast({
         variant: 'danger',
@@ -688,30 +645,60 @@ function bindEvents(): void {
     }
   });
 
-  // カメラへ直接上書き保存 / 入れ替え
-  btnSaveCamera.addEventListener('click', () => void saveToCamera());
-  btnQuickSave.addEventListener('click', () => void saveToCamera());
+  // Step 2: 編集
+  toggleCompare.addEventListener('tl-change', (ev) => {
+    state.compareOriginal = Boolean((ev as CustomEvent<{ checked: boolean }>).detail.checked);
+    scheduleRender();
+  });
 
-  // フォールバック: ダウンロード保存
-  btnDownloadFlt.addEventListener('click', () => downloadCurrentFlt());
-  btnQuickDownload.addEventListener('click', () => downloadCurrentFlt());
+  btnUploadImage.addEventListener('click', () => inputSampleImage.click());
+  inputSampleImage.addEventListener('change', () => {
+    const file = inputSampleImage.files?.[0];
+    if (file) void setSampleImage(file);
+    inputSampleImage.value = '';
+  });
+  btnResetImage.addEventListener('click', () => {
+    void setSampleImage(createSampleImageCanvas(480, 320));
+  });
 
-  // プリセット保存
-  btnSavePreset.addEventListener('click', () => {
+  selectCameraPhoto.addEventListener('tl-change', async (ev) => {
+    const path = (ev as CustomEvent<{ value: string }>).detail.value;
+    const entry = state.dirPhotos.find((p) => p.path === path);
+    if (!entry) return;
     try {
-      state.userPresets = addUserPreset(inputPresetName.value, state.params);
-      inputPresetName.value = '';
-      renderPresets();
-      toast({ variant: 'success', title: 'プリセットを保存しました', duration: 2200 });
+      const file = await entry.handle.getFile();
+      await setSampleImage(file);
     } catch (err) {
       toast({
-        variant: 'warning',
-        title: err instanceof Error ? err.message : '保存できませんでした',
+        variant: 'danger',
+        title: 'カメラ写真の読込に失敗しました',
+        description: err instanceof Error ? err.message : String(err),
       });
     }
   });
 
-  // Hexコピー
+  selectEditFlt.addEventListener('tl-change', async (ev) => {
+    if (!state.dirHandle) return;
+    const name = (ev as CustomEvent<{ value: string }>).detail.value;
+    if (!name || name === state.loadedFileName) return;
+    try {
+      const buffer = await readFilterFile(state.dirHandle, name);
+      await loadBinaryIntoState(buffer, name);
+      toast({ variant: 'success', title: `${name} を読み込みました`, duration: 2200 });
+    } catch (err) {
+      toast({
+        variant: 'danger',
+        title: '読み込み失敗',
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  btnResetParams.addEventListener('click', () => {
+    applyParams({ ...state.savedParams });
+    toast({ variant: 'neutral', title: '読込時の状態にリセットしました', duration: 2000 });
+  });
+
   btnCopyHex.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(hexDumpOutput.textContent ?? '');
@@ -720,73 +707,53 @@ function bindEvents(): void {
       toast({ variant: 'warning', title: 'クリップボードにコピーできませんでした' });
     }
   });
-}
 
-// PWA Service Worker 登録・更新通知・永続ストレージ要求
-function registerServiceWorker(): void {
-  if (navigator.storage?.persist) {
-    void navigator.storage.persist().catch(() => {
-      // 非対応または拒否時は無視
-    });
-  }
+  btnBackToConnect.addEventListener('click', () => navigateTo('connect'));
+  btnGoSave.addEventListener('click', () => navigateTo('save'));
 
-  window.addEventListener('offline', () => {
-    toast({
-      variant: 'neutral',
-      title: 'オフラインモードで動作中',
-      description: 'キャッシュ済みのため引き続き編集・保存できます。',
-      duration: 3500,
-    });
+  // Step 3: 保存
+  inputFileName.addEventListener('tl-input', () => updateWorkflowUi());
+  inputFileName.addEventListener('tl-change', () => updateWorkflowUi());
+
+  selectCameraFile.addEventListener('tl-change', (ev) => {
+    const name = (ev as CustomEvent<{ value: string }>).detail.value;
+    if (name) inputFileName.value = name;
   });
 
-  window.addEventListener('online', () => {
-    toast({
-      variant: 'success',
-      title: 'オンラインに復帰しました',
-      duration: 2500,
-    });
+  btnSaveCamera.addEventListener('click', () => void saveToCamera());
+  btnReconnectInSave.addEventListener('click', () => void connectAndLoadCamera(false));
+  btnDisconnect.addEventListener('click', () => {
+    state.dirHandle = null;
+    state.dirFiles = [];
+    state.dirPhotos = [];
+    state.loadedFileName = null;
+    state.hasSaved = false;
+    updateConnectionUi();
+    toast({ variant: 'neutral', title: 'カメラフォルダの接続を解除しました', duration: 2000 });
   });
 
-  if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker
-        .register('./sw.js', { scope: './', updateViaCache: 'none' })
-        .then((registration) => {
-          registration.addEventListener('updatefound', () => {
-            const installing = registration.installing;
-            if (!installing) return;
-            installing.addEventListener('statechange', () => {
-              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                toast({
-                  variant: 'neutral',
-                  title: '新しいバージョンがあります',
-                  description: '再読み込みして最新の状態に更新できます。',
-                  duration: 0,
-                  action: {
-                    label: '更新する',
-                    onClick: () => {
-                      installing.postMessage({ type: 'SKIP_WAITING' });
-                    },
-                  },
-                });
-              }
-            });
-          });
-        })
-        .catch(() => {
-          // 非HTTPS環境などでは無視
-        });
+  btnDownloadFlt.addEventListener('click', () => downloadCurrentFlt());
 
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
-        refreshing = true;
-        window.location.reload();
+  btnSavePreset.addEventListener('click', () => {
+    try {
+      state.userPresets = addUserPreset(inputPresetName.value, state.params);
+      inputPresetName.value = '';
+      renderPresets();
+      toast({ variant: 'success', title: 'マイプリセットを保存しました', duration: 2200 });
+    } catch (err) {
+      toast({
+        variant: 'warning',
+        title: err instanceof Error ? err.message : '保存できませんでした',
       });
-    });
-  }
+    }
+  });
+
+  btnBackupJson.addEventListener('click', () => downloadJsonBackup());
+  btnBackToEdit.addEventListener('click', () => navigateTo('edit'));
+  btnStartOver.addEventListener('click', () => navigateTo('connect'));
 }
 
+// PWA インストール案内（自然な控えめバナー）
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -855,11 +822,75 @@ function setupPwaInstallPrompt(): void {
     alertPwaInstall.hidden = true;
   });
 
-  // iOS Safari 向け（beforeinstallprompt 非対応のため自然な案内を表示）
   if (isIosSafari()) {
     pwaInstallText.textContent = '共有ボタン →「ホーム画面に追加」で、オフラインでも使えるアプリになります。';
     btnPwaInstall.hidden = true;
     alertPwaInstall.hidden = false;
+  }
+}
+
+// PWA Service Worker 登録・更新通知・永続ストレージ要求
+function registerServiceWorker(): void {
+  if (navigator.storage?.persist) {
+    void navigator.storage.persist().catch(() => {
+      // 非対応または拒否時は無視
+    });
+  }
+
+  window.addEventListener('offline', () => {
+    toast({
+      variant: 'neutral',
+      title: 'オフラインモードで動作中',
+      description: 'キャッシュ済みのため引き続き編集・保存できます。',
+      duration: 3500,
+    });
+  });
+
+  window.addEventListener('online', () => {
+    toast({
+      variant: 'success',
+      title: 'オンラインに復帰しました',
+      duration: 2500,
+    });
+  });
+
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then((registration) => {
+          registration.addEventListener('updatefound', () => {
+            const installing = registration.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                toast({
+                  variant: 'neutral',
+                  title: '新しいバージョンがあります',
+                  description: '再読み込みして最新の状態に更新できます。',
+                  duration: 0,
+                  action: {
+                    label: '更新する',
+                    onClick: () => {
+                      installing.postMessage({ type: 'SKIP_WAITING' });
+                    },
+                  },
+                });
+              }
+            });
+          });
+        })
+        .catch(() => {
+          // 非HTTPS環境などでは無視
+        });
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    });
   }
 }
 
@@ -870,6 +901,7 @@ function init(): void {
   renderPresets();
   updateConnectionUi();
   bindEvents();
+  navigateTo('connect');
   void setSampleImage(createSampleImageCanvas(480, 320));
   setupPwaInstallPrompt();
   registerServiceWorker();

@@ -85,21 +85,20 @@ body {
 }
 
 #app {
-  max-width: 1180px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: var(--tl-space-4);
+  padding: var(--tl-space-3) var(--tl-space-4) calc(var(--tl-space-5) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: var(--tl-space-4);
+  gap: var(--tl-space-3);
 }
 
 .app-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--tl-space-3);
-  padding: var(--tl-space-3) var(--tl-space-4);
+  gap: var(--tl-space-2);
+  padding: var(--tl-space-2) var(--tl-space-3);
   background: var(--tl-surface);
   border: var(--tl-border-width) solid var(--tl-border);
   border-radius: var(--tl-radius-lg);
@@ -108,7 +107,7 @@ body {
 .app-brand {
   display: flex;
   align-items: center;
-  gap: var(--tl-space-3);
+  gap: var(--tl-space-2);
   min-width: 0;
 }
 
@@ -116,24 +115,24 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--tl-radius-md);
   background: var(--tl-accent-soft);
   color: var(--tl-accent);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   flex: none;
 }
 
 .app-brand__title {
   margin: 0;
-  font-size: var(--tl-text-lg);
+  font-size: var(--tl-text-md);
   font-weight: var(--tl-weight-bold);
   line-height: 1.25;
 }
 
 .app-brand__subtitle {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   font-size: var(--tl-text-xs);
   color: var(--tl-text-muted);
 }
@@ -142,20 +141,16 @@ body {
   display: flex;
   align-items: center;
   gap: var(--tl-space-2);
+  flex: none;
 }
 
-.app-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tl-space-4);
-}
-
+/* ウィザード進捗バー */
 .flow-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--tl-space-1);
-  padding: 6px 8px;
+  padding: 5px 6px;
   background: var(--tl-surface);
   border: var(--tl-border-width) solid var(--tl-border);
   border-radius: var(--tl-radius-lg);
@@ -168,7 +163,7 @@ body {
   gap: 6px;
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 7px 10px;
   border: 0;
   border-radius: var(--tl-radius-md);
   background: transparent;
@@ -188,12 +183,12 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: var(--tl-radius-full);
   background: var(--tl-surface-sunken);
   color: var(--tl-text-muted);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
   flex: none;
 }
@@ -224,23 +219,10 @@ body {
   user-select: none;
 }
 
-.panel-header__title-row {
+.app-main {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tl-space-2);
-  min-width: 0;
-}
-
-.quick-save-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tl-space-2);
-  margin-top: var(--tl-space-3);
-}
-
-.quick-save-hint {
-  margin-top: var(--tl-space-2);
+  flex-direction: column;
+  gap: var(--tl-space-3);
 }
 
 .banner-stack {
@@ -257,102 +239,157 @@ body {
   gap: var(--tl-space-2);
 }
 
-.workspace-grid {
+.wizard-view[hidden] {
+  display: none;
+}
+
+/* Step 1: 接続画面 */
+.connect-card {
+  max-width: 520px;
+  width: 100%;
+  margin: var(--tl-space-2) auto 0;
+}
+
+.connect-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--tl-space-2);
+  margin-bottom: var(--tl-space-4);
+}
+
+.connect-hero__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--tl-radius-lg);
+  background: var(--tl-accent-soft);
+  color: var(--tl-accent);
+  font-size: 1.85rem;
+}
+
+.connect-hero__title {
+  margin: 0;
+  font-size: var(--tl-text-lg);
+  font-weight: var(--tl-weight-bold);
+}
+
+.connect-hero__desc {
+  margin: 0;
+  font-size: var(--tl-text-sm);
+  color: var(--tl-text-muted);
+  line-height: 1.6;
+}
+
+.connect-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-space-2);
+  margin-top: var(--tl-space-4);
+}
+
+.connect-status {
+  margin: var(--tl-space-4) 0 0;
+  text-align: center;
+  font-size: var(--tl-text-xs);
+  color: var(--tl-text-muted);
+}
+
+/* Step 2: 編集画面 */
+.edit-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  grid-template-areas:
-    'preview controls'
-    'camera controls';
   gap: var(--tl-space-4);
   align-items: start;
 }
 
 .grid-preview {
-  grid-area: preview;
-  min-width: 0;
-}
-
-.grid-camera {
-  grid-area: camera;
   min-width: 0;
 }
 
 .grid-controls {
-  grid-area: controls;
   min-width: 0;
 }
 
-@media (max-width: 900px) {
-  #app {
-    padding: var(--tl-space-2);
-    gap: var(--tl-space-2);
-  }
-
-  .app-header {
-    padding: var(--tl-space-2) var(--tl-space-3);
-    gap: var(--tl-space-2);
-  }
-
-  .app-brand__icon {
-    width: 2rem;
-    height: 2rem;
-    font-size: 1.1rem;
-  }
-
-  .app-brand__title {
-    font-size: var(--tl-text-md);
-  }
-
-  .app-brand__subtitle {
-    display: none;
-  }
-
-  .workspace-grid {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'preview'
-      'controls'
-      'camera';
-    gap: var(--tl-space-3);
-  }
-
+@media (min-width: 901px) {
   .grid-preview {
     position: sticky;
-    top: env(safe-area-inset-top, 0px);
-    z-index: 20;
-    box-shadow: var(--tl-shadow-md);
-    border-radius: var(--tl-radius-lg);
-    background: var(--tl-surface);
-  }
-
-  .card-head--preview {
-    margin-bottom: var(--tl-space-2);
-  }
-
-  .preview-frame {
-    min-height: 120px;
-    max-height: 30svh;
-  }
-
-  #preview-canvas {
-    max-height: 30svh;
-    width: auto;
-    max-width: 100%;
-  }
-
-  .preview-meta {
-    margin: 4px 0 0;
-  }
-
-  .preview-actions {
-    margin-top: 4px;
-  }
-
-  .sliders-grid {
-    gap: var(--tl-space-2);
+    top: var(--tl-space-3);
   }
 }
 
+.active-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-2);
+  margin-bottom: var(--tl-space-2);
+  padding: 6px 10px;
+  border-radius: var(--tl-radius-md);
+  background: var(--tl-surface-sunken);
+  font-size: var(--tl-text-xs);
+}
+
+.active-filter-bar__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.active-filter-bar__label {
+  color: var(--tl-text-muted);
+}
+
+.edit-file-switcher {
+  margin-bottom: var(--tl-space-3);
+}
+
+/* Step 3: 保存画面 */
+.save-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-space-3);
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.save-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-space-3);
+  margin-bottom: var(--tl-space-3);
+}
+
+.save-option-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-space-2);
+  margin: var(--tl-space-2) 0;
+}
+
+/* 下部ウィザード操作バー */
+.wizard-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-2);
+  padding: var(--tl-space-2) var(--tl-space-3) calc(var(--tl-space-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--tl-surface);
+  border: var(--tl-border-width) solid var(--tl-border);
+  border-radius: var(--tl-radius-lg);
+  box-shadow: var(--tl-shadow-md);
+}
+
+/* 共通カード要素 */
 .card-head {
   display: flex;
   align-items: center;
@@ -369,12 +406,6 @@ body {
   font-size: var(--tl-text-md);
 }
 
-.preview-head-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--tl-space-2);
-}
-
 .preview-frame {
   position: relative;
   width: 100%;
@@ -385,7 +416,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 200px;
+  min-height: 180px;
 }
 
 #preview-canvas {
@@ -413,7 +444,7 @@ body {
 .preview-meta {
   display: flex;
   justify-content: space-between;
-  margin: var(--tl-space-2) 0 var(--tl-space-3);
+  margin: 6px 0 0;
   font-size: var(--tl-text-xs);
   color: var(--tl-text-muted);
   font-variant-numeric: tabular-nums;
@@ -435,29 +466,6 @@ body {
   line-height: 1.4;
 }
 
-.connection-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tl-space-2);
-  padding: var(--tl-space-2) var(--tl-space-3);
-  margin-bottom: var(--tl-space-3);
-  border-radius: var(--tl-radius-md);
-  background: var(--tl-surface-sunken);
-  font-size: var(--tl-text-sm);
-}
-
-.connection-info__label {
-  color: var(--tl-text-muted);
-}
-
-.file-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tl-space-3);
-  margin: var(--tl-space-3) 0;
-}
-
 .button-row {
   display: flex;
   align-items: center;
@@ -476,14 +484,6 @@ body {
   line-height: 1.5;
 }
 
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tl-space-2);
-  margin-bottom: var(--tl-space-3);
-}
-
 .panel-desc {
   margin: 0;
   font-size: var(--tl-text-xs);
@@ -493,7 +493,7 @@ body {
 .sliders-grid {
   display: flex;
   flex-direction: column;
-  gap: var(--tl-space-3);
+  gap: var(--tl-space-2);
 }
 
 .slider-row {
@@ -514,7 +514,6 @@ body {
   display: flex;
   align-items: flex-end;
   gap: var(--tl-space-2);
-  margin-bottom: var(--tl-space-3);
 }
 
 .preset-save-row tl-input {
@@ -623,4 +622,49 @@ body {
 
 .offset-table code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* モバイル最適化（プレビュー上部固定・省スペース） */
+@media (max-width: 900px) {
+  #app {
+    padding: var(--tl-space-2) var(--tl-space-2) calc(var(--tl-space-3) + env(safe-area-inset-bottom, 0px));
+    gap: var(--tl-space-2);
+  }
+
+  .app-brand__subtitle {
+    display: none;
+  }
+
+  .edit-grid {
+    grid-template-columns: 1fr;
+    gap: var(--tl-space-2);
+  }
+
+  .grid-preview {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    box-shadow: var(--tl-shadow-md);
+    border-radius: var(--tl-radius-lg);
+    background: var(--tl-surface);
+  }
+
+  .card-head--preview {
+    margin-bottom: 6px;
+  }
+
+  .preview-frame {
+    min-height: 120px;
+    max-height: 28svh;
+  }
+
+  #preview-canvas {
+    max-height: 28svh;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .preview-actions {
+    margin-top: 4px;
+  }
 }

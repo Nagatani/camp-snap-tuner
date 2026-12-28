@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2f523e" />
     <meta
       name="description"
@@ -21,11 +21,12 @@
           </span>
           <div>
             <h1 class="app-brand__title">Camp Snap V105 Tuner</h1>
-            <p class="app-brand__subtitle">カスタムフィルター（.flt）編集・プレビュー・直接書き込み</p>
+            <p class="app-brand__subtitle">カスタムフィルター（.flt）編集・プレビュー</p>
           </div>
         </div>
 
         <div class="app-header__actions">
+          <tl-badge id="badge-conn-status" variant="neutral">未接続</tl-badge>
           <tl-button id="btn-mode-toggle" variant="outline" size="sm" icon-only aria-label="ダークモード切り替え" title="ライト/ダーク切替">
             <lf-icon name="moon"></lf-icon>
           </tl-button>
@@ -35,242 +36,288 @@
         </div>
       </header>
 
-      <main class="app-main">
-        <!-- 使用フロー ステップバー -->
-        <nav class="flow-bar" aria-label="使用フロー">
-          <button type="button" class="flow-step" data-step="connect" data-state="active">
-            <span class="flow-step__num">1</span>
-            <span class="flow-step__label">接続</span>
-          </button>
-          <span class="flow-sep" aria-hidden="true">›</span>
-          <button type="button" class="flow-step" data-step="load" data-state="idle">
-            <span class="flow-step__num">2</span>
-            <span class="flow-step__label">読込</span>
-          </button>
-          <span class="flow-sep" aria-hidden="true">›</span>
-          <button type="button" class="flow-step" data-step="tune" data-state="idle">
-            <span class="flow-step__num">3</span>
-            <span class="flow-step__label">調整</span>
-          </button>
-          <span class="flow-sep" aria-hidden="true">›</span>
-          <button type="button" class="flow-step" data-step="save" data-state="idle">
-            <span class="flow-step__num">4</span>
-            <span class="flow-step__label">保存</span>
-          </button>
-        </nav>
+      <!-- ウィザード進捗バー（接続・読込 → 編集 → 保存） -->
+      <nav class="flow-bar" aria-label="操作ステップ">
+        <button type="button" class="flow-step" data-view-target="connect" data-state="active">
+          <span class="flow-step__num">1</span>
+          <span class="flow-step__label">接続</span>
+        </button>
+        <span class="flow-sep" aria-hidden="true">›</span>
+        <button type="button" class="flow-step" data-view-target="edit" data-state="idle">
+          <span class="flow-step__num">2</span>
+          <span class="flow-step__label">編集</span>
+        </button>
+        <span class="flow-sep" aria-hidden="true">›</span>
+        <button type="button" class="flow-step" data-view-target="save" data-state="idle">
+          <span class="flow-step__num">3</span>
+          <span class="flow-step__label">保存</span>
+        </button>
+      </nav>
 
-        <!-- 安全な取り外し・ブラウザ対応案内バナー -->
+      <main class="app-main">
+        <!-- 共通通知バナー -->
         <div id="banner-stack" class="banner-stack">
           <tl-alert id="alert-pwa-install" variant="info" heading="ホーム画面に追加してアプリとして使う" dismissible hidden>
-            <div id="pwa-install-body" class="pwa-install-body">
+            <div class="pwa-install-body">
               <span id="pwa-install-text">オフラインでもすぐに起動してフィルターを編集できます。</span>
               <tl-button id="btn-pwa-install" variant="primary" size="sm" hidden>インストール</tl-button>
             </div>
           </tl-alert>
-          <tl-alert id="alert-fs-unsupported" variant="warning" heading="このブラウザはフォルダ直接書き込みに非対応です" hidden>
-            iOS Safari / Firefox 等ではカメラへの直接上書き保存ができません。編集後は「ダウンロード保存」で `.flt` ファイルを保存し、カメラへコピーしてください。
-          </tl-alert>
-          <tl-alert id="alert-eject" variant="success" heading="保存が完了しました — 安全に取り外してください" dismissible hidden>
-            USB接続中はカメラがストレージモードのままです。OSの「安全な取り外し（取り出し）」を実行してからケーブルを抜き、カメラの電源を入れ直して撮影してください。
-          </tl-alert>
           <tl-alert id="alert-format-warning" variant="warning" heading="フォーマット確認" dismissible hidden></tl-alert>
         </div>
 
-        <div class="workspace-grid">
-          <tl-card class="grid-preview">
-            <div class="card-head card-head--preview">
-              <div class="card-head__title">
-                <lf-icon name="image"></lf-icon>
-                <span>プレビュー</span>
-              </div>
-              <div class="preview-head-controls">
-                <tl-switch id="toggle-compare" label="元画像"></tl-switch>
-              </div>
-            </div>
-
-            <div class="preview-frame">
-              <canvas id="preview-canvas" width="480" height="320" aria-label="フィルター適用プレビュー"></canvas>
-              <span id="compare-badge" class="compare-badge" hidden>BEFORE（元画像）</span>
-            </div>
-
-            <div class="preview-meta">
-              <span id="preview-size-info">480 × 320 px</span>
-              <span id="preview-time-info">0 ms</span>
-            </div>
-
-            <div class="button-row button-row--wrap preview-actions">
-              <input id="input-sample-image" type="file" accept="image/*" hidden />
-              <tl-button id="btn-upload-image" variant="outline" size="sm">
-                <lf-icon name="image" slot="leading"></lf-icon>
-                スマホ/PCから選択
-              </tl-button>
-              <tl-button id="btn-reset-image" variant="ghost" size="sm">
-                ダミー画像
-              </tl-button>
-            </div>
-
-            <div id="camera-photo-picker" class="camera-photo-picker" hidden>
-              <tl-select id="select-camera-photo" label="カメラ内の写真（加工済み）をプレビュー" size="sm" placeholder="写真を選択…"></tl-select>
-              <p class="camera-photo-note">
-                ※ カメラ内の写真は撮影時のフィルターが適用済みです。色味の微調整確認用にご利用ください（フィルター適用前の確認はスマホ/PCの画像がおすすめです）。
+        <!-- Step 1: 接続（読込は接続成功時に自動実行） -->
+        <section id="view-connect" class="wizard-view" aria-label="カメラ接続">
+          <tl-card class="connect-card">
+            <div class="connect-hero">
+              <span class="connect-hero__icon" aria-hidden="true">
+                <lf-icon name="camera"></lf-icon>
+              </span>
+              <h2 class="connect-hero__title">フィルター編集をはじめましょう</h2>
+              <p class="connect-hero__desc">
+                USB 接続した Camp Snap V105 のフォルダを選ぶと、現在のフィルター（<code>.flt</code>）と最新写真を自動で読み込みます。
               </p>
             </div>
-          </tl-card>
 
-          <tl-card class="grid-camera">
-            <div class="card-head">
-              <div class="card-head__title">
-                <lf-icon name="folder-open"></lf-icon>
-                <span>カメラ接続 &amp; ファイル入出力</span>
-              </div>
-              <tl-badge id="badge-conn-status" variant="neutral">未接続</tl-badge>
-            </div>
+            <tl-alert id="alert-fs-unsupported" variant="warning" heading="このブラウザは直接書き込みに非対応です" hidden>
+              iOS Safari / Firefox 等ではカメラフォルダの直接読み書きができません。「接続せずに編集」または「手元の .flt を読込」から始められます。
+            </tl-alert>
 
-            <div class="connection-info">
-              <span class="connection-info__label">選択中ディレクトリ:</span>
-              <code id="text-dir-name">（未選択）</code>
-            </div>
-
-            <div class="button-row">
-              <tl-button id="btn-connect-camera" variant="primary" size="sm" data-sound="connect">
+            <div class="connect-actions">
+              <tl-button id="btn-connect-camera" variant="primary" size="lg" full-width data-sound="connect">
                 <lf-icon name="folder-open" slot="leading"></lf-icon>
-                カメラフォルダを開く
+                カメラに接続して読み込む
               </tl-button>
-              <tl-button id="btn-disconnect-camera" variant="ghost" size="sm" data-sound="disconnect" hidden>
-                接続解除
+
+              <tl-button id="btn-skip-connect" variant="outline" size="lg" full-width>
+                接続せずにフィルターを編集
               </tl-button>
-            </div>
 
-            <tl-divider></tl-divider>
-
-            <div class="file-controls">
-              <tl-input id="input-file-name" label="対象ファイル名" value="FILTER.FLT" placeholder="FILTER.FLT"></tl-input>
-              <div id="camera-file-list-wrap" hidden>
-                <tl-select id="select-camera-file" label="フォルダ内の .flt ファイル" placeholder="ファイルを選択…"></tl-select>
-              </div>
-            </div>
-
-            <div class="button-row button-row--wrap">
               <input id="input-local-flt" type="file" accept=".flt,.bin,.txt,application/octet-stream" hidden />
-              <tl-button id="btn-load-camera" variant="outline" size="sm" disabled>
-                カメラから読込
-              </tl-button>
-              <tl-button id="btn-load-local" variant="outline" size="sm">
-                ローカル .flt 読込
+              <tl-button id="btn-load-local" variant="ghost" size="sm" full-width>
+                手元の .flt ファイルを読み込んで編集
               </tl-button>
             </div>
 
-            <div class="button-row button-row--wrap">
-              <tl-button id="btn-save-camera" variant="primary" data-sound="shutter" disabled>
-                <lf-icon name="save" slot="leading"></lf-icon>
-                上書き保存 / 入れ替え
-              </tl-button>
-              <tl-button id="btn-download-flt" variant="outline" data-sound="save">
-                <lf-icon name="arrow-down" slot="leading"></lf-icon>
-                ダウンロード保存
-              </tl-button>
-            </div>
-
-            <p class="workflow-note">
-              ワークフロー: USB接続 → フォルダ選択 → 調整 → 保存 → <strong>安全な取り外し</strong> → 電源ONで撮影
+            <p id="connect-status-text" class="connect-status">
+              接続中のフォルダ: <code id="text-dir-name">（未選択）</code>
             </p>
           </tl-card>
+        </section>
 
-          <tl-card class="grid-controls">
-            <tl-tabs id="editor-tabs" label="編集メニュー" value="tune" variant="pill">
-              <tl-tab-panel value="tune" label="調整">
-                <div class="panel-header">
-                  <div class="panel-header__title-row">
-                    <p class="panel-desc">現在のフィルター: <code id="active-filter-name">未読込（新規）</code></p>
-                    <tl-badge id="badge-dirty" variant="warning" hidden>未保存</tl-badge>
-                  </div>
-                  <tl-button id="btn-reset-params" variant="ghost" size="sm">リセット</tl-button>
+        <!-- Step 2: 編集（プレビュー + スライダー / プリセット / 解析） -->
+        <section id="view-edit" class="wizard-view" aria-label="フィルター編集" hidden>
+          <div class="edit-grid">
+            <tl-card class="grid-preview">
+              <div class="card-head card-head--preview">
+                <div class="card-head__title">
+                  <lf-icon name="image"></lf-icon>
+                  <span>プレビュー</span>
                 </div>
-                <div id="sliders-container" class="sliders-grid"></div>
+                <tl-switch id="toggle-compare" label="元画像"></tl-switch>
+              </div>
 
-                <tl-divider></tl-divider>
+              <div class="preview-frame">
+                <canvas id="preview-canvas" width="480" height="320" aria-label="フィルター適用プレビュー"></canvas>
+                <span id="compare-badge" class="compare-badge" hidden>BEFORE（元画像）</span>
+              </div>
 
-                <div class="quick-save-bar">
-                  <tl-button id="btn-quick-save" variant="primary" data-sound="shutter" disabled>
-                    <lf-icon name="save" slot="leading"></lf-icon>
-                    カメラへ上書き保存
-                  </tl-button>
-                  <tl-button id="btn-quick-download" variant="outline" data-sound="save">
-                    <lf-icon name="arrow-down" slot="leading"></lf-icon>
-                    ダウンロード
-                  </tl-button>
-                </div>
-                <p id="quick-save-hint" class="panel-desc quick-save-hint">
-                  ※ カメラ接続すると自動で現在の .flt を読み込み、ここですぐ上書き保存できます。
+              <div class="preview-meta">
+                <span id="preview-size-info">480 × 320 px</span>
+                <span id="preview-time-info">0 ms</span>
+              </div>
+
+              <div class="button-row button-row--wrap preview-actions">
+                <input id="input-sample-image" type="file" accept="image/*" hidden />
+                <tl-button id="btn-upload-image" variant="outline" size="sm">
+                  <lf-icon name="image" slot="leading"></lf-icon>
+                  スマホ/PC画像
+                </tl-button>
+                <tl-button id="btn-reset-image" variant="ghost" size="sm">
+                  ダミー画像
+                </tl-button>
+              </div>
+
+              <div id="camera-photo-picker" class="camera-photo-picker" hidden>
+                <tl-select id="select-camera-photo" label="カメラ内の写真（加工済み）" size="sm" placeholder="写真を選択…"></tl-select>
+                <p class="camera-photo-note">
+                  ※ カメラ内写真は撮影時のフィルター適用済みです。
                 </p>
-              </tl-tab-panel>
+              </div>
+            </tl-card>
 
-              <tl-tab-panel value="presets" label="プリセット">
+            <tl-card class="grid-controls">
+              <div class="active-filter-bar">
+                <div class="active-filter-bar__info">
+                  <span class="active-filter-bar__label">編集対象:</span>
+                  <code id="active-filter-name">新規フィルター</code>
+                  <tl-badge id="badge-dirty" variant="warning" hidden>未保存</tl-badge>
+                </div>
+                <tl-button id="btn-reset-params" variant="ghost" size="sm">リセット</tl-button>
+              </div>
+
+              <div id="edit-camera-file-wrap" class="edit-file-switcher" hidden>
+                <tl-select id="select-edit-flt" label="カメラ内の別フィルターを読み込む" size="sm" placeholder="ファイルを選択…"></tl-select>
+              </div>
+
+              <tl-tabs id="editor-tabs" label="編集メニュー" value="tune" variant="pill">
+                <tl-tab-panel value="tune" label="調整">
+                  <div id="sliders-container" class="sliders-grid"></div>
+                </tl-tab-panel>
+
+                <tl-tab-panel value="presets" label="プリセット">
+                  <h3 class="section-subtitle">内蔵プリセット</h3>
+                  <div id="builtin-presets" class="preset-list"></div>
+
+                  <tl-divider></tl-divider>
+
+                  <h3 class="section-subtitle">マイプリセット（ブラウザ保存）</h3>
+                  <div id="user-presets" class="preset-list"></div>
+                </tl-tab-panel>
+
+                <tl-tab-panel value="debug" label="バイナリ解析">
+                  <div class="debug-badges">
+                    <tl-badge id="badge-file-size" variant="neutral">32 bytes</tl-badge>
+                    <tl-badge id="badge-checksum" variant="neutral">Checksum: --</tl-badge>
+                    <tl-badge id="badge-magic" variant="neutral">Magic: CSFL</tl-badge>
+                  </div>
+
+                  <div class="debug-block">
+                    <div class="debug-block__head">
+                      <h3 class="section-subtitle">Hex ダンプ</h3>
+                      <tl-button id="btn-copy-hex" variant="ghost" size="sm">
+                        <lf-icon name="copy" slot="leading"></lf-icon>
+                        コピー
+                      </tl-button>
+                    </div>
+                    <pre id="hex-dump-output" class="code-box"></pre>
+                  </div>
+
+                  <div class="debug-block">
+                    <h3 class="section-subtitle">オフセット定義（<code>src/core/flt-format.ts</code>）</h3>
+                    <div class="table-wrap">
+                      <table class="offset-table">
+                        <thead>
+                          <tr>
+                            <th>Offset</th>
+                            <th>項目</th>
+                            <th>型</th>
+                            <th>現在値 (Hex)</th>
+                          </tr>
+                        </thead>
+                        <tbody id="offset-table-body"></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <tl-accordion>
+                    <div slot="summary">参考: テキスト形式（Key: Value）プレビュー</div>
+                    <pre id="text-preview-output" class="code-box"></pre>
+                  </tl-accordion>
+                </tl-tab-panel>
+              </tl-tabs>
+            </tl-card>
+          </div>
+
+          <div class="wizard-footer">
+            <tl-button id="btn-back-to-connect" variant="outline" size="sm">
+              ← 接続
+            </tl-button>
+            <tl-button id="btn-go-save" variant="primary">
+              保存へ進む →
+            </tl-button>
+          </div>
+        </section>
+
+        <!-- Step 3: 保存（カメラへ上書き / 端末保存 / プリセット / バックアップ） -->
+        <section id="view-save" class="wizard-view" aria-label="保存とバックアップ" hidden>
+          <div class="save-grid">
+            <tl-alert id="alert-eject" variant="success" heading="保存が完了しました — 安全に取り外してください" dismissible hidden>
+              USB 接続中はカメラがストレージモードのままです。OS の「安全な取り外し（取り出し）」を実行してからケーブルを抜き、カメラの電源を入れ直して撮影してください。
+            </tl-alert>
+
+            <tl-card id="card-save-camera">
+              <div class="card-head">
+                <div class="card-head__title">
+                  <lf-icon name="camera"></lf-icon>
+                  <span>カメラへ上書き保存 / 入れ替え</span>
+                </div>
+                <tl-badge id="badge-save-conn" variant="neutral">未接続</tl-badge>
+              </div>
+
+              <div class="save-form">
+                <tl-input id="input-file-name" label="保存ファイル名" value="FILTER.FLT" placeholder="FILTER.FLT"></tl-input>
+                <div id="camera-file-list-wrap" hidden>
+                  <tl-select id="select-camera-file" label="既存の .flt ファイルと入れ替える" placeholder="ファイルを選択…"></tl-select>
+                </div>
+              </div>
+
+              <div class="button-row button-row--wrap">
+                <tl-button id="btn-save-camera" variant="primary" data-sound="shutter" disabled>
+                  <lf-icon name="save" slot="leading"></lf-icon>
+                  カメラへ上書き保存
+                </tl-button>
+                <tl-button id="btn-reconnect-in-save" variant="outline" size="sm">
+                  フォルダを選択し直す
+                </tl-button>
+                <tl-button id="btn-disconnect-camera" variant="ghost" size="sm" data-sound="disconnect" hidden>
+                  接続解除
+                </tl-button>
+              </div>
+              <p class="workflow-note">
+                ※ 接続中は「カメラへ上書き保存」で SD カード内の対象ファイルを直接書き換えます。
+              </p>
+            </tl-card>
+
+            <tl-card>
+              <div class="card-head">
+                <div class="card-head__title">
+                  <lf-icon name="save"></lf-icon>
+                  <span>スマホ / PC へ保存・プリセット・バックアップ</span>
+                </div>
+              </div>
+
+              <div class="save-option-block">
+                <p class="panel-desc">フィルターファイル（<code>.flt</code>）を端末へダウンロードします。</p>
+                <tl-button id="btn-download-flt" variant="outline" full-width data-sound="save">
+                  <lf-icon name="arrow-down" slot="leading"></lf-icon>
+                  .flt ファイルをダウンロード保存
+                </tl-button>
+              </div>
+
+              <tl-divider></tl-divider>
+
+              <div class="save-option-block">
                 <div class="preset-save-row">
-                  <tl-input id="input-preset-name" label="現在の設定を保存" placeholder="例: 夕焼けフィルム風"></tl-input>
+                  <tl-input id="input-preset-name" label="マイプリセットとして保存" placeholder="例: 夕焼けフィルム風"></tl-input>
                   <tl-button id="btn-save-preset" variant="primary" size="sm">
                     <lf-icon name="plus" slot="leading"></lf-icon>
                     保存
                   </tl-button>
                 </div>
+              </div>
 
-                <tl-divider></tl-divider>
+              <tl-divider></tl-divider>
 
-                <h3 class="section-subtitle">内蔵プリセット</h3>
-                <div id="builtin-presets" class="preset-list"></div>
+              <div class="save-option-block">
+                <p class="panel-desc">現在の調整値とマイプリセット一式を JSON ファイルでバックアップします。</p>
+                <tl-button id="btn-backup-json" variant="ghost" size="sm">
+                  <lf-icon name="arrow-down" slot="leading"></lf-icon>
+                  JSON バックアップを書き出す
+                </tl-button>
+              </div>
+            </tl-card>
+          </div>
 
-                <tl-divider></tl-divider>
-
-                <h3 class="section-subtitle">マイプリセット（ブラウザ保存）</h3>
-                <div id="user-presets" class="preset-list"></div>
-              </tl-tab-panel>
-
-              <tl-tab-panel value="debug" label="バイナリ解析">
-                <div class="debug-badges">
-                  <tl-badge id="badge-file-size" variant="neutral">32 bytes</tl-badge>
-                  <tl-badge id="badge-checksum" variant="neutral">Checksum: --</tl-badge>
-                  <tl-badge id="badge-magic" variant="neutral">Magic: CSFL</tl-badge>
-                </div>
-
-                <div class="debug-block">
-                  <div class="debug-block__head">
-                    <h3 class="section-subtitle">Hex ダンプ（書き出し予定バイト列）</h3>
-                    <tl-button id="btn-copy-hex" variant="ghost" size="sm">
-                      <lf-icon name="copy" slot="leading"></lf-icon>
-                      コピー
-                    </tl-button>
-                  </div>
-                  <pre id="hex-dump-output" class="code-box"></pre>
-                </div>
-
-                <div class="debug-block">
-                  <h3 class="section-subtitle">オフセット定義（<code>src/core/flt-format.ts</code>）</h3>
-                  <div class="table-wrap">
-                    <table class="offset-table">
-                      <thead>
-                        <tr>
-                          <th>Offset</th>
-                          <th>項目</th>
-                          <th>型</th>
-                          <th>現在値 (Hex)</th>
-                        </tr>
-                      </thead>
-                      <tbody id="offset-table-body"></tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <tl-accordion>
-                  <div slot="summary">参考: テキスト形式（Key: Value）プレビュー</div>
-                  <p class="panel-desc">
-                    ※ ファームウェア版によっては `.flt` がプレーンテキスト形式の場合があります。解析結果に合わせて <code>src/core/flt-format.ts</code> を差し替えてください。
-                  </p>
-                  <pre id="text-preview-output" class="code-box"></pre>
-                </tl-accordion>
-              </tl-tab-panel>
-            </tl-tabs>
-          </tl-card>
-        </div>
+          <div class="wizard-footer">
+            <tl-button id="btn-back-to-edit" variant="outline" size="sm">
+              ← 編集に戻る
+            </tl-button>
+            <tl-button id="btn-start-over" variant="ghost" size="sm">
+              接続画面へ
+            </tl-button>
+          </div>
+        </section>
       </main>
 
       <tl-toast position="bottom-right"></tl-toast>
