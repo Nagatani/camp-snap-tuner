@@ -15,27 +15,30 @@
   <body>
     <div id="app">
       <header class="app-header">
-        <div class="app-brand">
-          <span class="app-brand__icon" aria-hidden="true">
-            <lf-icon name="camera"></lf-icon>
-          </span>
-          <div>
-            <h1 class="app-brand__title">Camp Snap V105 Tuner</h1>
-            <p class="app-brand__subtitle">カスタムフィルター（.flt）編集・プレビュー</p>
+        <div class="app-header__inner">
+          <div class="app-brand">
+            <span class="app-brand__icon" aria-hidden="true">
+              <lf-icon name="camera"></lf-icon>
+            </span>
+            <div>
+              <h1 class="app-brand__title">Camp Snap V105 Tuner</h1>
+              <p class="app-brand__subtitle">カスタムフィルター（.flt）編集・プレビュー</p>
+            </div>
           </div>
-        </div>
 
-        <div class="app-header__actions">
-          <tl-badge id="badge-conn-status" variant="neutral">未接続</tl-badge>
-          <tl-button id="btn-mode-toggle" variant="outline" size="sm" icon-only aria-label="ダークモード切り替え" title="ライト/ダーク切替">
-            <lf-icon name="moon"></lf-icon>
-          </tl-button>
-          <tl-button id="btn-sound-toggle" variant="outline" size="sm" icon-only aria-label="効果音オフにする" title="効果音オン/オフ">
-            <lf-icon name="volume-2"></lf-icon>
-          </tl-button>
+          <div class="app-header__actions">
+            <tl-badge id="badge-conn-status" variant="neutral">未接続</tl-badge>
+            <tl-button id="btn-mode-toggle" variant="outline" size="sm" icon-only aria-label="ダークモード切り替え" title="ライト/ダーク切替">
+              <lf-icon name="moon"></lf-icon>
+            </tl-button>
+            <tl-button id="btn-sound-toggle" variant="outline" size="sm" icon-only aria-label="効果音オフにする" title="効果音オン/オフ">
+              <lf-icon name="volume-2"></lf-icon>
+            </tl-button>
+          </div>
         </div>
       </header>
 
+      <div class="app-content">
       <!-- ウィザード進捗バー（接続・読込 → 編集 → 保存） -->
       <nav class="flow-bar" aria-label="操作ステップ">
         <button type="button" class="flow-step" data-view-target="connect" data-state="active">
@@ -215,12 +218,14 @@
           </div>
 
           <div class="wizard-footer">
-            <tl-button id="btn-back-to-connect" variant="outline" size="sm">
-              ← 接続
-            </tl-button>
-            <tl-button id="btn-go-save" variant="primary">
-              保存へ進む →
-            </tl-button>
+            <div class="wizard-footer__inner">
+              <tl-button id="btn-back-to-connect" variant="outline" size="sm">
+                ← 接続
+              </tl-button>
+              <tl-button id="btn-go-save" variant="primary" size="sm">
+                保存へ進む →
+              </tl-button>
+            </div>
           </div>
         </section>
 
@@ -305,15 +310,18 @@
           </div>
 
           <div class="wizard-footer">
-            <tl-button id="btn-back-to-edit" variant="outline" size="sm">
-              ← 編集に戻る
-            </tl-button>
-            <tl-button id="btn-start-over" variant="ghost" size="sm">
-              接続画面へ
-            </tl-button>
+            <div class="wizard-footer__inner">
+              <tl-button id="btn-back-to-edit" variant="outline" size="sm">
+                ← 編集に戻る
+              </tl-button>
+              <tl-button id="btn-start-over" variant="ghost" size="sm">
+                接続画面へ
+              </tl-button>
+            </div>
           </div>
         </section>
       </main>
+      </div>
 
       <dialog id="preview-lightbox" class="preview-lightbox" aria-label="プレビュー拡大表示">
         <div class="preview-lightbox__inner">

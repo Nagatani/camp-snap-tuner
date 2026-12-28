@@ -77,6 +77,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  overflow-x: clip;
   background: var(--tl-bg);
   color: var(--tl-text);
   font-family: var(--tl-font);
@@ -85,34 +86,48 @@ body {
 }
 
 #app {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: var(--tl-space-3) var(--tl-space-4) calc(var(--tl-space-5) + env(safe-area-inset-bottom, 0px));
+  padding: var(--tl-space-3) var(--tl-space-4) 0;
   display: flex;
   flex-direction: column;
   gap: var(--tl-space-3);
+  flex: 1;
 }
 
 .app-header {
   position: sticky;
-  top: env(safe-area-inset-top, 0px);
+  top: 0;
   z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tl-space-2);
-  padding: var(--tl-space-2) var(--tl-space-3);
+  width: 100%;
+  padding: calc(var(--tl-space-1) + env(safe-area-inset-top, 0px)) var(--tl-space-3) var(--tl-space-1);
   background: var(--tl-surface);
-  border: var(--tl-border-width) solid var(--tl-border);
-  border-radius: var(--tl-radius-lg);
+  border-bottom: var(--tl-border-width) solid var(--tl-border);
+  border-radius: 0;
   box-shadow: var(--tl-shadow-sm);
   transition:
     transform var(--tl-duration) var(--tl-ease),
     opacity var(--tl-duration) var(--tl-ease);
 }
 
+.app-header__inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-2);
+}
+
 .app-header.is-scroll-hidden {
-  transform: translateY(calc(-100% - var(--tl-space-4)));
+  transform: translateY(-100%);
   opacity: 0;
   pointer-events: none;
 }
@@ -128,26 +143,27 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--tl-radius-md);
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: var(--tl-radius-sm);
   background: var(--tl-accent-soft);
   color: var(--tl-accent);
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   flex: none;
 }
 
 .app-brand__title {
   margin: 0;
-  font-size: var(--tl-text-md);
+  font-size: var(--tl-text-sm);
   font-weight: var(--tl-weight-bold);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .app-brand__subtitle {
-  margin: 1px 0 0;
-  font-size: var(--tl-text-xs);
+  margin: 0;
+  font-size: var(--tl-text-2xs);
   color: var(--tl-text-muted);
+  line-height: 1.2;
 }
 
 .app-header__actions {
@@ -386,27 +402,35 @@ body {
   margin: var(--tl-space-2) 0;
 }
 
-/* 下部ウィザード操作バー */
+/* 下部ウィザード操作バー（全幅・角丸なし・省高さ） */
 .wizard-footer {
   position: sticky;
   bottom: 0;
   z-index: 25;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tl-space-2);
-  padding: var(--tl-space-2) var(--tl-space-3) calc(var(--tl-space-2) + env(safe-area-inset-bottom, 0px));
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  margin-top: var(--tl-space-3);
+  padding: var(--tl-space-1) var(--tl-space-3) calc(var(--tl-space-1) + env(safe-area-inset-bottom, 0px));
   background: var(--tl-surface);
-  border: var(--tl-border-width) solid var(--tl-border);
-  border-radius: var(--tl-radius-lg);
+  border-top: var(--tl-border-width) solid var(--tl-border);
+  border-radius: 0;
   box-shadow: var(--tl-shadow-md);
   transition:
     transform var(--tl-duration) var(--tl-ease),
     opacity var(--tl-duration) var(--tl-ease);
 }
 
+.wizard-footer__inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-2);
+}
+
 .wizard-footer.is-scroll-hidden {
-  transform: translateY(calc(100% + var(--tl-space-4)));
+  transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
 }
@@ -742,8 +766,8 @@ body {
 
 /* モバイル最適化（左: 小プレビュー / 右: 操作UI の省スペース2カラム固定） */
 @media (max-width: 900px) {
-  #app {
-    padding: var(--tl-space-2) var(--tl-space-2) calc(var(--tl-space-3) + env(safe-area-inset-bottom, 0px));
+  .app-content {
+    padding: var(--tl-space-2) var(--tl-space-2) 0;
     gap: var(--tl-space-2);
   }
 
