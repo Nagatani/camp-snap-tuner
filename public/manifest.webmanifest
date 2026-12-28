@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "Camp Snap V105 Filter Tuner",
-  "short_name": "CS Filter",
+  "short_name": "CampSnap Flt",
   "description": "Camp Snap V105 のカスタムフィルター（.flt）をブラウザから直接編集・プレビュー・書き込みできる完全ローカル PWA",
   "lang": "ja",
   "start_url": "./",
