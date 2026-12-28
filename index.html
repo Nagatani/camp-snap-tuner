@@ -27,6 +27,9 @@
           </div>
 
           <div class="app-header__actions">
+            <tl-button id="btn-open-qr" class="desktop-only" variant="outline" size="sm">
+              スマホで開く
+            </tl-button>
             <tl-badge id="badge-conn-status" variant="neutral">未接続</tl-badge>
             <tl-button id="btn-mode-toggle" variant="outline" size="sm" icon-only aria-label="ダークモード切り替え" title="ライト/ダーク切替">
               <lf-icon name="moon"></lf-icon>
@@ -105,6 +108,26 @@
             <p id="connect-status-text" class="connect-status">
               接続中のフォルダ: <code id="text-dir-name">（未選択）</code>
             </p>
+          </tl-card>
+
+          <!-- PC 閲覧時のみ表示するスマホ向け QR 案内 -->
+          <tl-card class="desktop-qr-card desktop-only">
+            <div class="desktop-qr-card__inner">
+              <canvas id="qr-canvas-inline" class="qr-canvas" width="120" height="120" aria-label="スマホアクセス用 QR コード"></canvas>
+              <div class="desktop-qr-card__body">
+                <h3 class="desktop-qr-card__title">スマートフォンでも使えます</h3>
+                <p class="panel-desc">
+                  QR コードをスマホで読み取ると、外出先でもそのまま Camp Snap V105 のフィルターを調整できます。もちろん PC のままでも全機能を操作できます。
+                </p>
+                <div class="desktop-qr-card__actions">
+                  <code id="qr-url-text" class="qr-url-code"></code>
+                  <tl-button id="btn-copy-url" variant="ghost" size="sm">
+                    <lf-icon name="copy" slot="leading"></lf-icon>
+                    URL コピー
+                  </tl-button>
+                </div>
+              </div>
+            </div>
           </tl-card>
         </section>
 
@@ -330,6 +353,24 @@
             <tl-button id="btn-close-lightbox" variant="outline" size="sm">閉じる</tl-button>
           </div>
           <canvas id="preview-canvas-large" width="480" height="320"></canvas>
+        </div>
+      </dialog>
+
+      <dialog id="qr-dialog" class="qr-dialog" aria-label="スマホで開く QR コード">
+        <div class="qr-dialog__inner">
+          <div class="qr-dialog__head">
+            <h2 class="qr-dialog__title">スマホで開く</h2>
+            <tl-button id="btn-close-qr" variant="outline" size="sm">閉じる</tl-button>
+          </div>
+          <canvas id="qr-canvas-modal" class="qr-canvas qr-canvas--lg" width="200" height="200" aria-label="スマホアクセス用 QR コード"></canvas>
+          <p class="panel-desc">
+            スマートフォンのカメラで読み取ってください。PC でも引き続きそのまま操作できます。
+          </p>
+          <code id="qr-modal-url" class="qr-url-code"></code>
+          <tl-button id="btn-copy-url-modal" variant="outline" size="sm">
+            <lf-icon name="copy" slot="leading"></lf-icon>
+            URL をコピー
+          </tl-button>
         </div>
       </dialog>
 

@@ -44,6 +44,7 @@ import {
   type FilterPreset,
 } from './core/presets';
 import { formatHexDump } from './ui/hex-dump';
+import { renderQrToCanvas } from './ui/qr-code';
 
 const PREVIEW_MAX_WIDTH = 480;
 type WizardView = 'connect' | 'edit' | 'save';
@@ -988,6 +989,52 @@ function setupAutoHideBars(): void {
   );
 }
 
+// PC向け QR コード案内
+function setupDesktopQr(): void {
+  const url = window.location.href.split('#')[0]!;
+  const qrInline = document.getElementById('qr-canvas-inline') as HTMLCanvasElement | null;
+  const qrModal = document.getElementById('qr-canvas-modal') as HTMLCanvasElement | null;
+  const qrUrlText = document.getElementById('qr-url-text');
+  const qrModalUrl = document.getElementById('qr-modal-url');
+  const qrDialog = document.getElementById('qr-dialog') as HTMLDialogElement | null;
+  const btnOpenQr = document.getElementById('btn-open-qr');
+  const btnCloseQr = document.getElementById('btn-close-qr');
+  const btnCopyUrl = document.getElementById('btn-copy-url');
+  const btnCopyUrlModal = document.getElementById('btn-copy-url-modal');
+
+  if (qrUrlText) qrUrlText.textContent = url;
+  if (qrModalUrl) qrModalUrl.textContent = url;
+
+  const drawSafe = (canvasEl: HTMLCanvasElement | null, size: number) => {
+    if (!canvasEl) return;
+    try {
+      renderQrToCanvas(canvasEl, url, size);
+    } catch {
+      // URL が長すぎる場合はキャンバス描画をスキップ
+    }
+  };
+
+  drawSafe(qrInline, 140);
+  drawSafe(qrModal, 220);
+
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ variant: 'success', title: 'URL をコピーしました', duration: 2000 });
+    } catch {
+      toast({ variant: 'warning', title: 'URL をコピーできませんでした' });
+    }
+  };
+
+  btnCopyUrl?.addEventListener('click', () => void copyUrl());
+  btnCopyUrlModal?.addEventListener('click', () => void copyUrl());
+  btnOpenQr?.addEventListener('click', () => qrDialog?.showModal());
+  btnCloseQr?.addEventListener('click', () => qrDialog?.close());
+  qrDialog?.addEventListener('click', (event) => {
+    if (event.target === qrDialog) qrDialog.close();
+  });
+}
+
 // 初期化
 function init(): void {
   alertUnsupported.hidden = isFileSystemAccessSupported();
@@ -997,6 +1044,7 @@ function init(): void {
   bindEvents();
   navigateTo('connect');
   void setSampleImage(createSampleImageCanvas(480, 320));
+  setupDesktopQr();
   setupAutoHideBars();
   setupPwaInstallPrompt();
   registerServiceWorker();
