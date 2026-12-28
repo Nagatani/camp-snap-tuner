@@ -1,6 +1,6 @@
 import './letforge/theme/tokens.css';
 import './letforge/theme/base.css';
-import { letforge, type PresetName } from './letforge';
+import { letforge } from './letforge';
 import { toast } from './letforge/web-components/tl-toast';
 import type { TlSlider } from './letforge/web-components/tl-slider';
 import type { TlInput } from './letforge/web-components/tl-input';
@@ -115,7 +115,6 @@ const offsetTableBody = el<HTMLElement>('offset-table-body');
 const textPreviewOutput = el<HTMLElement>('text-preview-output');
 const btnCopyHex = el<HTMLElement>('btn-copy-hex');
 
-const presetTheme = el<TlSelect>('preset-theme');
 const btnModeToggle = el<HTMLElement>('btn-mode-toggle');
 const btnSoundToggle = el<HTMLElement>('btn-sound-toggle');
 
@@ -386,12 +385,7 @@ async function setSampleImage(source: File | HTMLCanvasElement): Promise<void> {
 
 // イベント配線
 function bindEvents(): void {
-  // テーマ・モード・音
-  presetTheme.addEventListener('tl-change', (ev) => {
-    const preset = (ev as CustomEvent<{ value: string }>).detail.value as PresetName;
-    letforge.setPreset(preset);
-  });
-
+  // モード・音
   btnModeToggle.addEventListener('click', () => {
     const current = letforge.getSnapshot().theme.mode;
     const next = current === 'dark' ? 'light' : 'dark';

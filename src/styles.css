@@ -75,10 +75,6 @@ body {
   gap: var(--tl-space-2);
 }
 
-#preset-theme {
-  width: 7.5rem;
-}
-
 .app-main {
   display: flex;
   flex-direction: column;
