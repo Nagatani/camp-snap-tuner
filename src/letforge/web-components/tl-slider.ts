@@ -68,6 +68,7 @@ const styles = /* css */ `
     center / 100% var(--_track) no-repeat;
   border-radius: var(--tl-radius-full);
   appearance: none;
+  touch-action: pan-y;
   cursor: pointer;
 }
 
@@ -149,11 +150,74 @@ export class TlSlider extends TlFormElement {
   protected override setup() {
     this.initial = this.value;
     const input = this.$<HTMLInputElement>('input');
+
+    // タッチ操作時につまみ以外（トラック空白部分）を触ってスクロールした際の誤爆を防ぐ
+    let blockedTouch = false;
+    let guardedValue = this.value;
+    const THUMB_HIT_RADIUS_PX = 28;
+
+    const isNearThumb = (clientX: number): boolean => {
+      const rect = input.getBoundingClientRect();
+      if (rect.width <= 0) return true;
+      const range = this.max - this.min;
+      const ratio = range > 0 ? (Number(input.value) - this.min) / range : 0;
+      const thumbSize = parseFloat(getComputedStyle(input).height) || 20;
+      const thumbCenterX = rect.left + thumbSize / 2 + (rect.width - thumbSize) * ratio;
+      return Math.abs(clientX - thumbCenterX) <= THUMB_HIT_RADIUS_PX;
+    };
+
+    const startGuard = (clientX: number) => {
+      if (isNearThumb(clientX)) {
+        blockedTouch = false;
+      } else {
+        blockedTouch = true;
+        guardedValue = Number(input.value);
+      }
+    };
+
+    const endGuard = () => {
+      if (blockedTouch) {
+        input.value = String(guardedValue);
+        this.value = guardedValue;
+      }
+      blockedTouch = false;
+    };
+
+    input.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') {
+        startGuard(event.clientX);
+      } else {
+        blockedTouch = false;
+      }
+    });
+    input.addEventListener('pointerup', endGuard);
+    input.addEventListener('pointercancel', endGuard);
+    input.addEventListener(
+      'touchstart',
+      (event) => {
+        const touch = event.touches[0];
+        if (touch) startGuard(touch.clientX);
+      },
+      { passive: true },
+    );
+    input.addEventListener('touchend', endGuard, { passive: true });
+    input.addEventListener('touchcancel', endGuard, { passive: true });
+
     input.addEventListener('input', () => {
+      if (blockedTouch) {
+        input.value = String(guardedValue);
+        return;
+      }
       this.value = Number(input.value);
       this.emit('tl-input', { value: this.value });
     });
-    input.addEventListener('change', () => this.emit('tl-change', { value: this.value }));
+    input.addEventListener('change', () => {
+      if (blockedTouch) {
+        input.value = String(guardedValue);
+        return;
+      }
+      this.emit('tl-change', { value: this.value });
+    });
   }
 
   protected override reset() {
