@@ -87,30 +87,107 @@ body {
   gap: var(--tl-space-2);
 }
 
+.pwa-install-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-2);
+}
+
 .workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-areas:
+    'preview controls'
+    'camera controls';
   gap: var(--tl-space-4);
   align-items: start;
 }
 
-@media (max-width: 900px) {
-  .workspace-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.workspace-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tl-space-4);
+.grid-preview {
+  grid-area: preview;
   min-width: 0;
 }
 
-@media (min-width: 901px) {
-  .workspace-col--preview {
+.grid-camera {
+  grid-area: camera;
+  min-width: 0;
+}
+
+.grid-controls {
+  grid-area: controls;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  #app {
+    padding: var(--tl-space-2);
+    gap: var(--tl-space-2);
+  }
+
+  .app-header {
+    padding: var(--tl-space-2) var(--tl-space-3);
+    gap: var(--tl-space-2);
+  }
+
+  .app-brand__icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.1rem;
+  }
+
+  .app-brand__title {
+    font-size: var(--tl-text-md);
+  }
+
+  .app-brand__subtitle {
+    display: none;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'preview'
+      'controls'
+      'camera';
+    gap: var(--tl-space-3);
+  }
+
+  .grid-preview {
     position: sticky;
-    top: var(--tl-space-4);
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    box-shadow: var(--tl-shadow-md);
+    border-radius: var(--tl-radius-lg);
+    background: var(--tl-surface);
+  }
+
+  .card-head--preview {
+    margin-bottom: var(--tl-space-2);
+  }
+
+  .preview-frame {
+    min-height: 120px;
+    max-height: 30svh;
+  }
+
+  #preview-canvas {
+    max-height: 30svh;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .preview-meta {
+    margin: 4px 0 0;
+  }
+
+  .preview-actions {
+    margin-top: 4px;
+  }
+
+  .sliders-grid {
+    gap: var(--tl-space-2);
   }
 }
 
@@ -128,6 +205,12 @@ body {
   gap: var(--tl-space-2);
   font-weight: var(--tl-weight-bold);
   font-size: var(--tl-text-md);
+}
+
+.preview-head-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--tl-space-2);
 }
 
 .preview-frame {

@@ -80,6 +80,9 @@ const previewTimeInfo = el<HTMLElement>('preview-time-info');
 const alertUnsupported = el<TlAlert>('alert-fs-unsupported');
 const alertEject = el<TlAlert>('alert-eject');
 const alertFormatWarning = el<TlAlert>('alert-format-warning');
+const alertPwaInstall = el<TlAlert>('alert-pwa-install');
+const pwaInstallText = el<HTMLElement>('pwa-install-text');
+const btnPwaInstall = el<HTMLElement>('btn-pwa-install');
 
 const badgeConnStatus = el<TlBadge>('badge-conn-status');
 const textDirName = el<HTMLElement>('text-dir-name');
@@ -631,6 +634,82 @@ function registerServiceWorker(): void {
   }
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const INSTALL_DISMISS_KEY = 'camp-snap-tuner.install-dismissed-at';
+const INSTALL_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isRunningStandalone(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true;
+}
+
+function isIosSafari(): boolean {
+  const ua = navigator.userAgent;
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  return isIos && isSafari;
+}
+
+function isInstallDismissedRecently(): boolean {
+  try {
+    const raw = localStorage.getItem(INSTALL_DISMISS_KEY);
+    if (!raw) return false;
+    return Date.now() - Number(raw) < INSTALL_DISMISS_MS;
+  } catch {
+    return false;
+  }
+}
+
+function setupPwaInstallPrompt(): void {
+  if (isRunningStandalone() || isInstallDismissedRecently()) return;
+
+  let deferredPrompt: BeforeInstallPromptEvent | null = null;
+
+  alertPwaInstall.addEventListener('tl-close', () => {
+    try {
+      localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+    alertPwaInstall.hidden = true;
+  });
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+    pwaInstallText.textContent = 'オフラインでもすぐに起動してフィルターを編集できます。';
+    btnPwaInstall.hidden = false;
+    alertPwaInstall.hidden = false;
+  });
+
+  btnPwaInstall.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    alertPwaInstall.hidden = true;
+    if (outcome === 'accepted') {
+      toast({ variant: 'success', title: 'アプリをインストールしました', duration: 2500 });
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    alertPwaInstall.hidden = true;
+  });
+
+  // iOS Safari 向け（beforeinstallprompt 非対応のため自然な案内を表示）
+  if (isIosSafari()) {
+    pwaInstallText.textContent = '共有ボタン →「ホーム画面に追加」で、オフラインでも使えるアプリになります。';
+    btnPwaInstall.hidden = true;
+    alertPwaInstall.hidden = false;
+  }
+}
+
 // 初期化
 function init(): void {
   alertUnsupported.hidden = isFileSystemAccessSupported();
@@ -639,6 +718,7 @@ function init(): void {
   updateConnectionUi();
   bindEvents();
   void setSampleImage(createSampleImageCanvas(480, 320));
+  setupPwaInstallPrompt();
   registerServiceWorker();
 }
 
