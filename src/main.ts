@@ -35,7 +35,8 @@ import {
   type CameraPhotoEntry,
 } from './core/camera-fs';
 import {
-  BUILTIN_PRESETS,
+  FILM_PRESETS,
+  OFFICIAL_PRESETS,
   addUserPreset,
   deleteUserPreset,
   loadUserPresets,
@@ -140,6 +141,7 @@ const editCameraFileWrap = el<HTMLElement>('edit-camera-file-wrap');
 const selectEditFlt = el<TlSelect>('select-edit-flt');
 const slidersContainer = el<HTMLElement>('sliders-container');
 const builtinPresetsEl = el<HTMLElement>('builtin-presets');
+const filmPresetsEl = el<HTMLElement>('film-presets');
 const userPresetsEl = el<HTMLElement>('user-presets');
 
 const badgeFileSize = el<TlBadge>('badge-file-size');
@@ -341,10 +343,17 @@ function createPresetRow(preset: FilterPreset): HTMLElement {
   const name = document.createElement('div');
   name.className = 'preset-item__name';
   name.textContent = preset.name;
+  info.append(name);
+  if (preset.description) {
+    const desc = document.createElement('div');
+    desc.className = 'preset-item__desc';
+    desc.textContent = preset.description;
+    info.append(desc);
+  }
   const summary = document.createElement('div');
   summary.className = 'preset-item__summary';
   summary.textContent = summarizeParams(preset.params);
-  info.append(name, summary);
+  info.append(summary);
 
   const actions = document.createElement('div');
   actions.className = 'preset-item__actions';
@@ -382,8 +391,13 @@ function createPresetRow(preset: FilterPreset): HTMLElement {
 
 function renderPresets(): void {
   builtinPresetsEl.innerHTML = '';
-  for (const preset of BUILTIN_PRESETS) {
+  for (const preset of OFFICIAL_PRESETS) {
     builtinPresetsEl.append(createPresetRow(preset));
+  }
+
+  filmPresetsEl.innerHTML = '';
+  for (const preset of FILM_PRESETS) {
+    filmPresetsEl.append(createPresetRow(preset));
   }
 
   userPresetsEl.innerHTML = '';

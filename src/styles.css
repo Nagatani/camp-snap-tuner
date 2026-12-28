@@ -636,6 +636,16 @@ body {
   font-weight: var(--tl-weight-medium);
 }
 
+.preset-section-note {
+  margin-bottom: var(--tl-space-2);
+}
+
+.preset-item__desc {
+  font-size: 0.74rem;
+  color: var(--tl-text-muted);
+  margin: 1px 0 2px;
+}
+
 .preset-item__summary {
   font-size: 0.72rem;
   color: var(--tl-text-muted);
