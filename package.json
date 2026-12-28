@@ -1,0 +1,17 @@
+{
+  "name": "camp-snap-tuner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Camp Snap V105 カスタムフィルター（.flt）をブラウザから直接編集・プレビュー・書き込みできるPWA",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vite": "^6.2.0"
+  }
+}
