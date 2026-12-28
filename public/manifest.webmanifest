@@ -9,8 +9,8 @@
   "display": "standalone",
   "orientation": "any",
   "categories": ["photo", "utilities"],
-  "background_color": "#f6f7f6",
-  "theme_color": "#0f766e",
+  "background_color": "#f6f3ed",
+  "theme_color": "#2f523e",
   "icons": [
     {
       "src": "./icons/icon.svg",

@@ -1,3 +1,72 @@
+/* Camp Snap 公式サイト (campsnap.jp) のナチュラル・アウトドア配色に合わせたテーマ上書き */
+:root,
+[data-theme='soft'][data-mode='light'] {
+  --tl-bg: #f6f3ed;
+  --tl-surface: #fdfcf9;
+  --tl-surface-raised: #ffffff;
+  --tl-surface-sunken: #ede8df;
+  --tl-selected: #fdfcf9;
+  --tl-text: #272520;
+  --tl-text-muted: #666056;
+  --tl-border: #ddd5c7;
+  --tl-border-strong: #8f8575;
+  --tl-focus: #355844;
+
+  /* Forest Green を主役にした落ち着いたアクセント */
+  --tl-accent: #2f523e;
+  --tl-accent-hover: #244030;
+  --tl-on-accent: #f8f5ef;
+  --tl-accent-soft: #e3ebe5;
+  --tl-accent-text: #274433;
+
+  /* アースカラー調のステータス色 */
+  --tl-success: #2f6b47;
+  --tl-success-soft: #e3efe7;
+  --tl-success-text: #245337;
+  --tl-warning: #9e6b21;
+  --tl-warning-soft: #f7edda;
+  --tl-warning-text: #7d5318;
+  --tl-danger: #a84232;
+  --tl-danger-hover: #8d3527;
+  --tl-danger-soft: #f6e4e0;
+  --tl-danger-text: #883224;
+  --tl-info: #425f73;
+  --tl-info-soft: #e6edf2;
+  --tl-info-text: #344d5e;
+}
+
+[data-theme='soft'][data-mode='dark'] {
+  --tl-bg: #181714;
+  --tl-surface: #22201c;
+  --tl-surface-raised: #2a2722;
+  --tl-surface-sunken: #1c1a17;
+  --tl-selected: #33302a;
+  --tl-text: #f0ebe2;
+  --tl-text-muted: #aba396;
+  --tl-border: #38332c;
+  --tl-border-strong: #736b5e;
+  --tl-focus: #7da68d;
+
+  --tl-accent: #7da68d;
+  --tl-accent-hover: #93b8a1;
+  --tl-on-accent: #132018;
+  --tl-accent-soft: #26352c;
+  --tl-accent-text: #a5c7b2;
+
+  --tl-success: #6cb085;
+  --tl-success-soft: #1d3124;
+  --tl-success-text: #8ecaa3;
+  --tl-warning: #d8a656;
+  --tl-warning-soft: #332713;
+  --tl-warning-text: #e6be7e;
+  --tl-danger: #d47666;
+  --tl-danger-soft: #361f1b;
+  --tl-danger-text: #e5998c;
+  --tl-info: #89abc2;
+  --tl-info-soft: #1d2a33;
+  --tl-info-text: #aac6d8;
+}
+
 *,
 *::before,
 *::after {
@@ -255,6 +324,22 @@ body {
   font-size: var(--tl-text-xs);
   color: var(--tl-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.camera-photo-picker {
+  margin-top: var(--tl-space-2);
+  padding-top: var(--tl-space-2);
+  border-top: var(--tl-border-width) solid var(--tl-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.camera-photo-note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--tl-text-muted);
+  line-height: 1.4;
 }
 
 .connection-info {

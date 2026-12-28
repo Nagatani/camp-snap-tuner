@@ -26,10 +26,12 @@ import { createSampleImageCanvas } from './core/sample-image';
 import {
   downloadFilterFile,
   isFileSystemAccessSupported,
+  listCameraPhotos,
   listFilterFiles,
   pickCameraDirectory,
   readFilterFile,
   writeFilterFile,
+  type CameraPhotoEntry,
 } from './core/camera-fs';
 import {
   BUILTIN_PRESETS,
@@ -47,6 +49,7 @@ interface AppState {
   baseBuffer: Uint8Array | null;
   dirHandle: FileSystemDirectoryHandle | null;
   dirFiles: string[];
+  dirPhotos: CameraPhotoEntry[];
   originalImageData: ImageData | null;
   renderBuffer: ImageData | null;
   compareOriginal: boolean;
@@ -58,6 +61,7 @@ const state: AppState = {
   baseBuffer: null,
   dirHandle: null,
   dirFiles: [],
+  dirPhotos: [],
   originalImageData: null,
   renderBuffer: null,
   compareOriginal: false,
@@ -91,6 +95,8 @@ const btnDisconnect = el<HTMLElement>('btn-disconnect-camera');
 const inputFileName = el<TlInput>('input-file-name');
 const cameraFileListWrap = el<HTMLElement>('camera-file-list-wrap');
 const selectCameraFile = el<TlSelect>('select-camera-file');
+const cameraPhotoPicker = el<HTMLElement>('camera-photo-picker');
+const selectCameraPhoto = el<TlSelect>('select-camera-photo');
 const btnLoadCamera = el<HTMLElement>('btn-load-camera');
 const btnSaveCamera = el<HTMLElement>('btn-save-camera');
 const btnDownloadFlt = el<HTMLElement>('btn-download-flt');
@@ -346,6 +352,16 @@ function updateConnectionUi(): void {
     cameraFileListWrap.hidden = true;
     selectCameraFile.innerHTML = '';
   }
+
+  if (connected && state.dirPhotos.length > 0) {
+    cameraPhotoPicker.hidden = false;
+    selectCameraPhoto.innerHTML = state.dirPhotos
+      .map((p) => `<option value="${p.path}">${p.path}</option>`)
+      .join('');
+  } else {
+    cameraPhotoPicker.hidden = true;
+    selectCameraPhoto.innerHTML = '';
+  }
 }
 
 async function loadBinaryIntoState(buffer: ArrayBuffer, fileName: string): Promise<void> {
@@ -440,15 +456,20 @@ function bindEvents(): void {
     try {
       const handle = await pickCameraDirectory();
       state.dirHandle = handle;
-      state.dirFiles = await listFilterFiles(handle);
+      const [fltFiles, photos] = await Promise.all([
+        listFilterFiles(handle),
+        listCameraPhotos(handle),
+      ]);
+      state.dirFiles = fltFiles;
+      state.dirPhotos = photos;
       updateConnectionUi();
       toast({
         variant: 'success',
         title: `「${handle.name}」に接続しました`,
         description:
           state.dirFiles.length > 0
-            ? `.flt ファイルを ${state.dirFiles.length} 件検出しました。`
-            : '既存の .flt は見つかりませんでした（新規作成できます）。',
+            ? `.flt ${state.dirFiles.length} 件 / 写真 ${state.dirPhotos.length} 件を検出しました。`
+            : `既存の .flt はありません（写真 ${state.dirPhotos.length} 件を検出）。`,
       });
     } catch (err) {
       toast({
@@ -462,8 +483,31 @@ function bindEvents(): void {
   btnDisconnect.addEventListener('click', () => {
     state.dirHandle = null;
     state.dirFiles = [];
+    state.dirPhotos = [];
     updateConnectionUi();
     toast({ variant: 'neutral', title: 'カメラフォルダの接続を解除しました', duration: 2000 });
+  });
+
+  selectCameraPhoto.addEventListener('tl-change', async (ev) => {
+    const path = (ev as CustomEvent<{ value: string }>).detail.value;
+    const entry = state.dirPhotos.find((p) => p.path === path);
+    if (!entry) return;
+    try {
+      const file = await entry.handle.getFile();
+      await setSampleImage(file);
+      toast({
+        variant: 'neutral',
+        title: `${entry.path} を表示中`,
+        description: 'カメラ内の写真は撮影時のフィルター適用済みです。',
+        duration: 3000,
+      });
+    } catch (err) {
+      toast({
+        variant: 'danger',
+        title: 'カメラ写真の読込に失敗しました',
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
   });
 
   selectCameraFile.addEventListener('tl-change', (ev) => {

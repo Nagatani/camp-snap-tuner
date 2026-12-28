@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="theme-color" content="#2f523e" />
     <meta
       name="description"
       content="Camp Snap V105 のカスタムフィルターファイル（.flt）をブラウザから直接編集・プレビュー・書き込みできるローカルPWA"
@@ -75,15 +75,22 @@
               <span id="preview-time-info">0 ms</span>
             </div>
 
-            <div class="button-row preview-actions">
+            <div class="button-row button-row--wrap preview-actions">
               <input id="input-sample-image" type="file" accept="image/*" hidden />
               <tl-button id="btn-upload-image" variant="outline" size="sm">
                 <lf-icon name="image" slot="leading"></lf-icon>
-                画像を選択
+                スマホ/PCから選択
               </tl-button>
               <tl-button id="btn-reset-image" variant="ghost" size="sm">
                 ダミー画像
               </tl-button>
+            </div>
+
+            <div id="camera-photo-picker" class="camera-photo-picker" hidden>
+              <tl-select id="select-camera-photo" label="カメラ内の写真（加工済み）をプレビュー" size="sm" placeholder="写真を選択…"></tl-select>
+              <p class="camera-photo-note">
+                ※ カメラ内の写真は撮影時のフィルターが適用済みです。色味の微調整確認用にご利用ください（フィルター適用前の確認はスマホ/PCの画像がおすすめです）。
+              </p>
             </div>
           </tl-card>
 
