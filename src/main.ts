@@ -114,6 +114,12 @@ const textDirName = el<HTMLElement>('text-dir-name');
 // Step 2: Edit
 const canvas = el<HTMLCanvasElement>('preview-canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+const btnExpandPreview = el<HTMLButtonElement>('btn-expand-preview');
+const previewLightbox = el<HTMLDialogElement>('preview-lightbox');
+const previewCanvasLarge = el<HTMLCanvasElement>('preview-canvas-large');
+const ctxLarge = previewCanvasLarge.getContext('2d', { willReadFrequently: true })!;
+const toggleCompareModal = el<TlSwitch>('toggle-compare-modal');
+const btnCloseLightbox = el<HTMLElement>('btn-close-lightbox');
 const compareBadge = el<HTMLElement>('compare-badge');
 const previewSizeInfo = el<HTMLElement>('preview-size-info');
 const previewTimeInfo = el<HTMLElement>('preview-time-info');
@@ -232,6 +238,11 @@ function renderPreview(): void {
     ctx.putImageData(state.originalImageData, 0, 0);
     compareBadge.hidden = false;
     previewTimeInfo.textContent = '元画像表示中';
+    if (previewLightbox.open) {
+      previewCanvasLarge.width = state.originalImageData.width;
+      previewCanvasLarge.height = state.originalImageData.height;
+      ctxLarge.putImageData(state.originalImageData, 0, 0);
+    }
     return;
   }
 
@@ -243,6 +254,11 @@ function renderPreview(): void {
     state.renderBuffer ?? undefined,
   );
   ctx.putImageData(state.renderBuffer, 0, 0);
+  if (previewLightbox.open) {
+    previewCanvasLarge.width = state.renderBuffer.width;
+    previewCanvasLarge.height = state.renderBuffer.height;
+    ctxLarge.putImageData(state.renderBuffer, 0, 0);
+  }
   const elapsed = performance.now() - start;
   previewTimeInfo.textContent = `${elapsed.toFixed(1)} ms`;
 }
@@ -646,9 +662,31 @@ function bindEvents(): void {
   });
 
   // Step 2: 編集
-  toggleCompare.addEventListener('tl-change', (ev) => {
-    state.compareOriginal = Boolean((ev as CustomEvent<{ checked: boolean }>).detail.checked);
+  const syncCompare = (checked: boolean) => {
+    state.compareOriginal = checked;
+    toggleCompare.checked = checked;
+    toggleCompareModal.checked = checked;
     scheduleRender();
+  };
+
+  toggleCompare.addEventListener('tl-change', (ev) => {
+    syncCompare(Boolean((ev as CustomEvent<{ checked: boolean }>).detail.checked));
+  });
+
+  toggleCompareModal.addEventListener('tl-change', (ev) => {
+    syncCompare(Boolean((ev as CustomEvent<{ checked: boolean }>).detail.checked));
+  });
+
+  btnExpandPreview.addEventListener('click', () => {
+    if (!state.originalImageData) return;
+    toggleCompareModal.checked = state.compareOriginal;
+    previewLightbox.showModal();
+    renderPreview();
+  });
+
+  btnCloseLightbox.addEventListener('click', () => previewLightbox.close());
+  previewLightbox.addEventListener('click', (event) => {
+    if (event.target === previewLightbox) previewLightbox.close();
   });
 
   btnUploadImage.addEventListener('click', () => inputSampleImage.click());

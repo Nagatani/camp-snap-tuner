@@ -109,40 +109,39 @@
         <section id="view-edit" class="wizard-view" aria-label="フィルター編集" hidden>
           <div class="edit-grid">
             <tl-card class="grid-preview">
-              <div class="card-head card-head--preview">
-                <div class="card-head__title">
-                  <lf-icon name="image"></lf-icon>
-                  <span>プレビュー</span>
+              <div class="preview-layout">
+                <button type="button" id="btn-expand-preview" class="preview-thumb-btn" aria-label="プレビューを拡大表示" title="タップで拡大">
+                  <div class="preview-frame">
+                    <canvas id="preview-canvas" width="480" height="320" aria-label="フィルター適用プレビュー"></canvas>
+                    <span id="compare-badge" class="compare-badge" hidden>BEFORE</span>
+                    <span class="preview-zoom-hint" aria-hidden="true">拡大</span>
+                  </div>
+                </button>
+
+                <div class="preview-side">
+                  <div class="preview-side__top">
+                    <tl-switch id="toggle-compare" label="元画像"></tl-switch>
+                    <div class="preview-meta">
+                      <span id="preview-size-info">480 × 320</span>
+                      <span id="preview-time-info">0 ms</span>
+                    </div>
+                  </div>
+
+                  <div class="preview-actions">
+                    <input id="input-sample-image" type="file" accept="image/*" hidden />
+                    <tl-button id="btn-upload-image" variant="outline" size="sm">
+                      <lf-icon name="image" slot="leading"></lf-icon>
+                      画像選択
+                    </tl-button>
+                    <tl-button id="btn-reset-image" variant="ghost" size="sm">
+                      ダミー
+                    </tl-button>
+                  </div>
+
+                  <div id="camera-photo-picker" class="camera-photo-picker" hidden>
+                    <tl-select id="select-camera-photo" label="カメラ写真（加工済）" size="sm" placeholder="写真を選択…"></tl-select>
+                  </div>
                 </div>
-                <tl-switch id="toggle-compare" label="元画像"></tl-switch>
-              </div>
-
-              <div class="preview-frame">
-                <canvas id="preview-canvas" width="480" height="320" aria-label="フィルター適用プレビュー"></canvas>
-                <span id="compare-badge" class="compare-badge" hidden>BEFORE（元画像）</span>
-              </div>
-
-              <div class="preview-meta">
-                <span id="preview-size-info">480 × 320 px</span>
-                <span id="preview-time-info">0 ms</span>
-              </div>
-
-              <div class="button-row button-row--wrap preview-actions">
-                <input id="input-sample-image" type="file" accept="image/*" hidden />
-                <tl-button id="btn-upload-image" variant="outline" size="sm">
-                  <lf-icon name="image" slot="leading"></lf-icon>
-                  スマホ/PC画像
-                </tl-button>
-                <tl-button id="btn-reset-image" variant="ghost" size="sm">
-                  ダミー画像
-                </tl-button>
-              </div>
-
-              <div id="camera-photo-picker" class="camera-photo-picker" hidden>
-                <tl-select id="select-camera-photo" label="カメラ内の写真（加工済み）" size="sm" placeholder="写真を選択…"></tl-select>
-                <p class="camera-photo-note">
-                  ※ カメラ内写真は撮影時のフィルター適用済みです。
-                </p>
               </div>
             </tl-card>
 
@@ -319,6 +318,16 @@
           </div>
         </section>
       </main>
+
+      <dialog id="preview-lightbox" class="preview-lightbox" aria-label="プレビュー拡大表示">
+        <div class="preview-lightbox__inner">
+          <div class="preview-lightbox__bar">
+            <tl-switch id="toggle-compare-modal" label="元画像と比較"></tl-switch>
+            <tl-button id="btn-close-lightbox" variant="outline" size="sm">閉じる</tl-button>
+          </div>
+          <canvas id="preview-canvas-large" width="480" height="320"></canvas>
+        </div>
+      </dialog>
 
       <tl-toast position="bottom-right"></tl-toast>
     </div>
