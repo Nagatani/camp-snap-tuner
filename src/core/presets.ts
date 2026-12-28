@@ -47,7 +47,21 @@ export const BUILTIN_PRESETS: readonly FilterPreset[] = [
   },
   {
     id: 'official-retro',
-    name: 'Retro / 101 Clone（公式）',
+    name: 'Retro（公式）',
+    params: {
+      brightness: 15,
+      contrast: 0.95,
+      saturation: 0.85,
+      hue: 8,
+      gammaR: 1.15,
+      gammaG: 1,
+      gammaB: 0.85,
+    },
+    builtin: true,
+  },
+  {
+    id: 'official-101clone',
+    name: '101 Clone（公式）',
     params: {
       brightness: 15,
       contrast: 0.95,
