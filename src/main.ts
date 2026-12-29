@@ -728,6 +728,15 @@ function bindEvents(): void {
     }
   });
 
+  const btnCameraPhotoInfo = document.getElementById('btn-camera-photo-info');
+  const cameraPhotoNote = document.getElementById('camera-photo-note');
+  btnCameraPhotoInfo?.addEventListener('click', () => {
+    if (!cameraPhotoNote) return;
+    const nextOpen = cameraPhotoNote.hidden;
+    cameraPhotoNote.hidden = !nextOpen;
+    btnCameraPhotoInfo.setAttribute('aria-expanded', String(nextOpen));
+  });
+
   selectEditFlt.addEventListener('tl-change', async (ev) => {
     if (!state.dirHandle) return;
     const name = (ev as CustomEvent<{ value: string }>).detail.value;

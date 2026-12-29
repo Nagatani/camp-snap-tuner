@@ -165,7 +165,24 @@
                   </div>
 
                   <div id="camera-photo-picker" class="camera-photo-picker" hidden>
-                    <tl-select id="select-camera-photo" label="カメラ写真（加工済）" size="sm" placeholder="写真を選択…"></tl-select>
+                    <div class="camera-photo-label-row">
+                      <span class="camera-photo-label">カメラ写真</span>
+                      <button
+                        type="button"
+                        id="btn-camera-photo-info"
+                        class="info-icon-btn"
+                        aria-label="カメラ写真についての注意"
+                        aria-expanded="false"
+                        aria-controls="camera-photo-note"
+                        title="カメラ写真についての注意"
+                      >
+                        <lf-icon name="info"></lf-icon>
+                      </button>
+                    </div>
+                    <p id="camera-photo-note" class="camera-photo-note" hidden>
+                      Camp Snap から読み込んだ写真は撮影時のフィルターが適用済みのため、プレビューではその上からさらにフィルターを重ねて表示します。未加工ベースで確認する場合は「画像選択」や「ダミー」をご利用ください。
+                    </p>
+                    <tl-select id="select-camera-photo" label="" aria-label="カメラ写真" size="sm" placeholder="写真を選択…"></tl-select>
                   </div>
                 </div>
               </div>
