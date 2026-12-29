@@ -880,7 +880,9 @@ function setupPwaInstallPrompt(): void {
   }
 }
 
-// PWA Service Worker 登録・更新通知・永続ストレージ要求
+// PWA Service Worker 登録・永続ストレージ要求・メンテナンス操作
+let swRegistration: ServiceWorkerRegistration | null = null;
+
 function registerServiceWorker(): void {
   if (navigator.storage?.persist) {
     void navigator.storage.persist().catch(() => {
@@ -910,39 +912,85 @@ function registerServiceWorker(): void {
       navigator.serviceWorker
         .register('./sw.js', { scope: './', updateViaCache: 'none' })
         .then((registration) => {
-          registration.addEventListener('updatefound', () => {
-            const installing = registration.installing;
-            if (!installing) return;
-            installing.addEventListener('statechange', () => {
-              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                toast({
-                  variant: 'neutral',
-                  title: '新しいバージョンがあります',
-                  description: '再読み込みして最新の状態に更新できます。',
-                  duration: 0,
-                  action: {
-                    label: '更新する',
-                    onClick: () => {
-                      installing.postMessage({ type: 'SKIP_WAITING' });
-                    },
-                  },
-                });
-              }
-            });
-          });
+          swRegistration = registration;
         })
         .catch(() => {
           // 非HTTPS環境などでは無視
         });
-
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
-        refreshing = true;
-        window.location.reload();
-      });
     });
   }
+}
+
+function setupMaintenanceControls(): void {
+  const btnCheckUpdate = document.getElementById('btn-check-update');
+  const btnClearCache = document.getElementById('btn-clear-cache');
+  const btnClearData = document.getElementById('btn-clear-data');
+
+  btnCheckUpdate?.addEventListener('click', async () => {
+    if (!('serviceWorker' in navigator)) {
+      toast({ variant: 'neutral', title: 'このブラウザは更新確認に非対応です', duration: 2500 });
+      return;
+    }
+    try {
+      const reg = swRegistration ?? (await navigator.serviceWorker.getRegistration('./'));
+      if (!reg) {
+        toast({ variant: 'neutral', title: '現在最新の内容で動作しています', duration: 2500 });
+        return;
+      }
+      await reg.update();
+      if (reg.installing || reg.waiting) {
+        toast({
+          variant: 'success',
+          title: '最新版を取得しました',
+          description: '次回の再読み込み時に反映されます。',
+          duration: 3500,
+        });
+      } else {
+        toast({ variant: 'success', title: '最新版を利用中です', duration: 2500 });
+      }
+    } catch {
+      toast({ variant: 'warning', title: '更新を確認できませんでした（オフラインの可能性があります）' });
+    }
+  });
+
+  btnClearCache?.addEventListener('click', async () => {
+    if (!('caches' in window)) {
+      toast({ variant: 'neutral', title: 'キャッシュ機能に非対応です', duration: 2500 });
+      return;
+    }
+    try {
+      const keys = await caches.keys();
+      const targetKeys = keys.filter((k) => k.startsWith('camp-snap-tuner-'));
+      await Promise.all(targetKeys.map((k) => caches.delete(k)));
+      const reg = swRegistration ?? (await navigator.serviceWorker?.getRegistration('./'));
+      if (reg) await reg.unregister();
+      swRegistration = null;
+      toast({
+        variant: 'success',
+        title: `キャッシュを削除しました（${targetKeys.length} 件）`,
+        description: 'オンライン状態で再読み込みすると再構築されます。',
+        duration: 3500,
+      });
+    } catch {
+      toast({ variant: 'danger', title: 'キャッシュの削除に失敗しました' });
+    }
+  });
+
+  btnClearData?.addEventListener('click', () => {
+    if (!window.confirm('ブラウザに保存したマイプリセットとアプリ設定をすべて削除しますか？')) {
+      return;
+    }
+    try {
+      localStorage.removeItem('camp-snap-tuner.presets.v2');
+      localStorage.removeItem('camp-snap-tuner.presets.v1');
+      localStorage.removeItem(INSTALL_DISMISS_KEY);
+      state.userPresets = [];
+      renderPresets();
+      toast({ variant: 'success', title: '保存データをすべて削除しました', duration: 3000 });
+    } catch {
+      toast({ variant: 'danger', title: '保存データの削除に失敗しました' });
+    }
+  });
 }
 
 // スクロール連動でヘッダー・フッターを隠す / 再表示する
@@ -1046,6 +1094,7 @@ function init(): void {
   void setSampleImage(createSampleImageCanvas(480, 320));
   setupDesktopQr();
   setupAutoHideBars();
+  setupMaintenanceControls();
   setupPwaInstallPrompt();
   registerServiceWorker();
 }

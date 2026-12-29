@@ -330,6 +330,33 @@
                 </tl-button>
               </div>
             </tl-card>
+
+            <tl-card>
+              <tl-accordion>
+                <div slot="summary">アプリ管理（更新確認・キャッシュ・データ削除）</div>
+                <div class="maintenance-actions">
+                  <div class="maintenance-row">
+                    <span class="panel-desc">キャッシュを検証し、GitHub Pages の最新版を確認します。</span>
+                    <tl-button id="btn-check-update" variant="outline" size="sm">
+                      最新版を確認
+                    </tl-button>
+                  </div>
+                  <div class="maintenance-row">
+                    <span class="panel-desc">オフライン用キャッシュのみ削除して再取得します（プリセットは保持）。</span>
+                    <tl-button id="btn-clear-cache" variant="outline" size="sm">
+                      キャッシュを削除
+                    </tl-button>
+                  </div>
+                  <div class="maintenance-row">
+                    <span class="panel-desc">ブラウザに保存したマイプリセット・設定をすべて削除します。</span>
+                    <tl-button id="btn-clear-data" variant="danger" size="sm" data-sound="trash">
+                      <lf-icon name="trash" slot="leading"></lf-icon>
+                      保存データを削除
+                    </tl-button>
+                  </div>
+                </div>
+              </tl-accordion>
+            </tl-card>
           </div>
 
           <div class="wizard-footer">
